@@ -1,6 +1,6 @@
 # Third-party code and provenance
 
-This private research snapshot includes upstream code under its original terms. No new license is assigned to project-authored code by this packaging operation.
+This research snapshot includes upstream code under its original terms. No new license is assigned to project-authored code by this packaging operation.
 
 - **LeHami**: [source manifest](experiments/damped_pendulum/third_party/sources.json), [LICENSE](experiments/damped_pendulum/third_party/LeHami/LICENSE), [NOTICE](experiments/damped_pendulum/third_party/LeHami/NOTICE).
 - **LeWM**: the same source manifest and its [LICENSE](experiments/damped_pendulum/third_party/le-wm/LICENSE).

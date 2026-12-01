@@ -2,6 +2,10 @@
 
 整理二维耗散模型与 **LeHami、LeWM、H-JEPA** 的训练代码、配置、验证结果及演示。保留官方核心代码的来源与许可证；原始实验文件按目录归档，新增文档提供阅读和运行入口。
 
+## 最新研究结论
+
+质量－弹簧上，速度平方项在三个种子中均解释了约 80% 的 LeHami 一步动量误差方差。两种降低编码转角的干预都使 70 步物理位置误差上升。[五环境机制检验与干预结果](experiments/lehami_mechanisms/README.md)
+
 ## 从这里开始
 
 - [结果索引与四方法对比](docs/RESULTS.md)：指标、报告、动图和适用范围。
@@ -39,6 +43,8 @@ experiments/
     reports/       指标、轨迹、图表、动图和诊断
     studies/       分阶段计划、历史代码快照和运行证据
     output/pdf/    已生成的技术报告
+  lehami_mechanisms/
+    README.md      五环境机制结论、数值证据与预登记入口
   lehami_official_reproduction/
     scripts/       官方 LeHami 单种子复现脚本
     upstream/      固定版本的相关源码
