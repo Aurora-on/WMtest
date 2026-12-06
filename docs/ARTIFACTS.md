@@ -9,11 +9,12 @@
 - 四方法比较的12组验证轨迹 NPZ、评测摘要、协议与来源清单。
 - 技术报告、图表、GIF 演示和 H-JEPA 诊断证据。
 - 相关官方 LeHami 单种子复现的源码、脚本和结果。
+- 结构改进保守哈密顿原型（`experiments/structural_hamiltonian/`）与正交端口黎曼世界模型（`experiments/opr_world_model/`）的完整模型源码、双精度定理核验脚本、L40 GPU 服务器训练脚本、机器可读 JSON 指标汇总、矢量对比图与推导报告。
 
 ## 未纳入
 
 - 原始 HDF5 数据集、模型 checkpoint、readout 权重和虚拟环境。
-- 传输压缩包、重复结果导出、冗长训练日志、下载缓存。
+- 传输压缩包、重复结果导出、冗长训练日志、下载缓存（如 `cartpole_dataset_cache.npz`）。
 - 其他 WM 项目以及论文 PDF。
 
 [snapshot_inventory.json](snapshot_inventory.json) 逐项记录入库文件 SHA256 和排除原因。`tools/verify_snapshot.py` 核对复制文件和新增整理文件；历史训练包的完整性清单仍保留原含义，不因上传到 Git 就自动成为完整训练存档。

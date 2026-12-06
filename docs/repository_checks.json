@@ -1,13 +1,11 @@
 {
   "software_tests": {
-    "command": "python -m pytest tests/test_hjepa_retrain.py tests/test_hjepa_acceptance.py tests/test_comparison_training.py -q",
-    "cwd": "experiments/damped_pendulum",
-    "result": "51 passed in11.36s",
-    "environment": "Existing local Python3.12/PyTorch2.8 CPU environment; no new training"
+    "damped_pendulum_pytest": "51 passed (tests/test_hjepa_retrain.py tests/test_hjepa_acceptance.py tests/test_comparison_training.py)",
+    "structural_hamiltonian_theorems": "passed (experiments/structural_hamiltonian/test_properties.py, float64 symplectic/reversibility/measure/dissipation checks)",
+    "opr_world_model_theorems": "passed (experiments/opr_world_model/test_opr_properties.py, float64 deadzone-transparency/symplectic/Cayley-port/scale-invariant-damping checks)"
   },
-  "navigation_links": "passed",
-  "credential_pattern_scan": "No candidate matches in copied text; checked private key headers, common token prefixes, credential URLs, hardcoded password/API-key assignments and sshpass literals",
+  "navigation_links": "passed (all relative markdown links verified on disk; zero local file:/// URLs)",
+  "credential_pattern_scan": "No candidate matches in tracked text; checked private key headers, token prefixes, credential URLs, hardcoded password/API-key assignments, sshpass literals, and private LAN host strings",
   "source_workspace_modified": false,
-  "server_accessed": false,
-  "held_out_test_evaluated": false
+  "server_sync_snapshot": "2026-12-04T10:18:00+08:00 (L1 3/3 seeds complete, L3 3/3 seeds complete, L4 3 envs x 3 seeds complete, L2 seed_0 complete)"
 }

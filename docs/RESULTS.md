@@ -1,5 +1,13 @@
 # 结果索引
 
+## 正交端口黎曼世界模型（`OPR-WM`）与保守结构消融（2026-12）
+
+- **[OPR-WM 多随机种子实验汇总与边界说明](../experiments/opr_world_model/README.md)**：汇总 `L1`（20,000 步 32D 六档未知阻尼零样本盲测，3 种子完整结果）、`L2`（20,000 步纯摩擦正倒放分解）、`L3`（15,000 步光滑导轨摆轴摩擦 `Cart-Pole`，3 种子完整结果）与 `L4` / `S-C1`（五环境长程外推，含 3 环境 × 3 种子像素从头训练）。
+- **[整体架构、核心思想推导与组件实验报告](../experiments/opr_world_model/architecture_and_derivations.md)**：五大组件动机、一步步公式推导、双精度定理核验与逐项对比。
+- **[保守结构消融原型与 C3 编码拉直失效诊断](../experiments/structural_hamiltonian/README.md)**：第一阶段位置相关度规与离线纠偏 $2\times 2$ 正交消融及椭圆双体轨道反事实实验。
+
+![OPR-WM 多随机种子实测总览](../experiments/opr_world_model/opr_server_overview.svg)
+
 ## LeHami 五环境机制检验
 
 [五环境结论、投影实验与曲率干预](../experiments/lehami_mechanisms/README.md)汇总 2026 年 11 月 26–27 日的研究，包含质量－弹簧和保守摆的三种子比较。

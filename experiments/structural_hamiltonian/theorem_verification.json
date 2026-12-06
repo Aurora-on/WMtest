@@ -1,0 +1,39 @@
+{
+  "param_counts": {
+    "B0_SeparableH": 169696,
+    "B1_FreeMLP": 170112,
+    "S1_RiemannianH": 127158,
+    "S2_TransverseSepH": 161920,
+    "S3_RiemTransverseH": 133686
+  },
+  "woodbury_max_err_L": 2.220446049250313e-16,
+  "woodbury_max_err_G": 4.440892098500626e-16,
+  "analytical_dK_dq_err": 2.7755575615628914e-16,
+  "analytical_jr_vjp_err": 1.1102230246251565e-16,
+  "symplectic_2form_err_fp10": 7.771561172376096e-16,
+  "canonical_logdet_err_fp10": 5.914187325636866e-16,
+  "time_reversibility_err_fp10": 4.440892098500626e-16,
+  "riemannian_liouville_defect": 2.338407245616736e-15,
+  "theorem2_wild_dH_max": -0.14900321909226477,
+  "theorem2_wild_dH_mean": -75.83702320102493,
+  "s1_circle_benchmark": {
+    "SeparableH": {
+      "one_step_rmse": 0.1561426818370819,
+      "clean_100step_pos_rmse": 0.9675891995429993,
+      "noisy_100step_off_subspace_norm": 0.3137730658054352,
+      "noisy_100step_radial_dev": 0.2068376988172531
+    },
+    "RiemannianH": {
+      "one_step_rmse": 0.011384917423129082,
+      "clean_100step_pos_rmse": 4.379655838012695,
+      "noisy_100step_off_subspace_norm": 4.7024383544921875,
+      "noisy_100step_radial_dev": 3.0669407844543457
+    },
+    "RiemTransverseH": {
+      "one_step_rmse": 0.006525054108351469,
+      "clean_100step_pos_rmse": 1.8227646350860596,
+      "noisy_100step_off_subspace_norm": 0.1706003099679947,
+      "noisy_100step_radial_dev": 1.0820751190185547
+    }
+  }
+}

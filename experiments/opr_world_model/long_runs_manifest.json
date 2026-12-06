@@ -1,0 +1,98 @@
+{
+  "submitted_at": "2026-12-03T00:10:16+08:00",
+  "last_checked_at": "2026-12-04T10:17:00+08:00",
+  "cluster": "Slurm 8x NVIDIA L40 cluster (compute partition)",
+  "partition": "compute",
+  "remote_root": "/home/weizhixin/ssd/opr_wm_20261202",
+  "jobs": [
+    {
+      "id": "L1",
+      "slurm_job_id": 50829,
+      "state": "COMPLETED",
+      "job_name": "opr-L1-20k-staged",
+      "gpu": "L40 (GPU 0)",
+      "script": "long_l1_dpbench_staged_20k.py",
+      "submit_script": "submit_long_l1.sh",
+      "progress": "ALL 3 SEEDS (0, 1, 2) COMPLETED! OPR_20k_ZeroShot 3-seed mean±std: Test-Multi=0.1967±0.0139 rad (stops [0,1,0]/768), Test-Single=0.0947±0.0063 rad (0/128 stops across all 3 seeds), Val-Long=0.1873±0.0174 rad (0/384 stops), Damping RMSE=0.0482±0.0066.",
+      "completed_local_summaries": [
+        "server_received/long_runs/l1_dpbench_staged_20k/master_summary.json",
+        "server_received/long_runs/l1_dpbench_staged_20k/seed_0/summary.json",
+        "server_received/long_runs/l1_dpbench_staged_20k/seed_1/summary.json",
+        "server_received/long_runs/l1_dpbench_staged_20k/seed_2/summary.json"
+      ],
+      "remote_log": "/home/weizhixin/ssd/opr_wm_20261202/long_runs/logs/l1_staged_20k_50829.log",
+      "remote_out_dir": "/home/weizhixin/ssd/opr_wm_20261202/long_runs/l1_dpbench_staged_20k",
+      "master_summary": "/home/weizhixin/ssd/opr_wm_20261202/long_runs/l1_dpbench_staged_20k/master_summary.json"
+    },
+    {
+      "id": "L2",
+      "slurm_job_id": 50887,
+      "previous_slurm_job_id": 50830,
+      "state": "RUNNING",
+      "job_name": "opr-L2-20k-parity",
+      "gpu": "L40 (GPU 0)",
+      "script": "long_l2_parity_tier2_20k.py",
+      "submit_script": "submit_long_l2.sh",
+      "progress": "puredamped_only_seed_0 and unstaged_all6_seed_0 completed; puredamped_only_seed_1 finished all 20000/20000 steps (Calibrated Test-Multi=0.2297 rad, 27/768 stops); patched float64 eval rollout in long_opr_backbone.py and resumed seamlessly from step 20000/20000 in job 50887 (~20.5h remaining for remaining 3 runs + FreeMLP control).",
+      "completed_local_summaries": [
+        "server_received/long_runs/l2_parity_tier2_20k/puredamped_only_seed_0/summary.json",
+        "server_received/long_runs/l2_parity_tier2_20k/unstaged_all6_seed_0/summary.json"
+      ],
+      "remote_log": "/home/weizhixin/ssd/opr_wm_20261202/long_runs/logs/l2_parity_20k_50887.log",
+      "remote_out_dir": "/home/weizhixin/ssd/opr_wm_20261202/long_runs/l2_parity_tier2_20k",
+      "master_summary": "/home/weizhixin/ssd/opr_wm_20261202/long_runs/l2_parity_tier2_20k/master_summary.json"
+    },
+    {
+      "id": "L3",
+      "slurm_job_id": 50831,
+      "state": "COMPLETED",
+      "job_name": "opr-L3-15k-cartpole",
+      "gpu": "L40 (GPU 2)",
+      "script": "long_l3_anisotropic_cartpole_20k.py",
+      "submit_script": "submit_long_l3.sh",
+      "progress": "ALL 3 SEEDS (0, 1, 2) COMPLETED! 3-seed mean±std: SepH damped_late_phi=0.1521±0.0178 (x=0.0349±0.0024) -> OPR_ScalarPort=0.0994±0.0024 (x=0.0159±0.0009, worsens vs OPR_Cons 0.0150) -> OPR_CayleyRank1=0.0133±0.0018 (-91.3%, x=0.0130±0.0011) -> OPR_CayleyRank2=0.0150±0.0013 (-90.1%, x=0.0128±0.0010).",
+      "completed_local_summaries": [
+        "server_received/long_runs/l3_anisotropic_cartpole_15k/master_summary.json",
+        "server_received/long_runs/l3_anisotropic_cartpole_15k/seed_0/summary.json",
+        "server_received/long_runs/l3_anisotropic_cartpole_15k/seed_1/summary.json",
+        "server_received/long_runs/l3_anisotropic_cartpole_15k/seed_2/summary.json"
+      ],
+      "remote_log": "/home/weizhixin/ssd/opr_wm_20261202/long_runs/logs/l3_cartpole_15k_50831.log",
+      "remote_out_dir": "/home/weizhixin/ssd/opr_wm_20261202/long_runs/l3_anisotropic_cartpole_15k",
+      "master_summary": "/home/weizhixin/ssd/opr_wm_20261202/long_runs/l3_anisotropic_cartpole_15k/master_summary.json"
+    },
+    {
+      "id": "L4",
+      "slurm_job_id": 50852,
+      "previous_slurm_job_id": 50832,
+      "state": "RUNNING",
+      "job_name": "opr-L4-100ep-5env",
+      "gpu": "L40 (GPU 3)",
+      "script": "long_l4_five_env_100ep.py",
+      "submit_script": "submit_long_l4.sh",
+      "progress": "3 OF 5 ENVIRONMENTS COMPLETED ACROSS ALL 3 SEEDS (9/15 runs done: mass_spring, pendulum_multi_v2, cart_pole); currently at pendulum_swingup seed_0 step 13000/15000 (~15h remaining).",
+      "completed_local_summaries": [
+        "server_received/long_runs/l4_five_env_100ep/master_summary.json",
+        "server_received/long_runs/l4_five_env_100ep/mass_spring_seed_0/summary.json",
+        "server_received/long_runs/l4_five_env_100ep/mass_spring_seed_1/summary.json",
+        "server_received/long_runs/l4_five_env_100ep/mass_spring_seed_2/summary.json",
+        "server_received/long_runs/l4_five_env_100ep/pendulum_multi_v2_seed_0/summary.json",
+        "server_received/long_runs/l4_five_env_100ep/pendulum_multi_v2_seed_1/summary.json",
+        "server_received/long_runs/l4_five_env_100ep/pendulum_multi_v2_seed_2/summary.json",
+        "server_received/long_runs/l4_five_env_100ep/cart_pole_seed_0/summary.json",
+        "server_received/long_runs/l4_five_env_100ep/cart_pole_seed_1/summary.json",
+        "server_received/long_runs/l4_five_env_100ep/cart_pole_seed_2/summary.json"
+      ],
+      "remote_log": "/home/weizhixin/ssd/opr_wm_20261202/long_runs/logs/l4_five_env_100ep_50852.log",
+      "remote_out_dir": "/home/weizhixin/ssd/opr_wm_20261202/long_runs/l4_five_env_100ep",
+      "master_summary": "/home/weizhixin/ssd/opr_wm_20261202/long_runs/l4_five_env_100ep/master_summary.json"
+    }
+  ],
+  "sync_snapshot_time": "2026-12-04T10:18:00+08:00",
+  "completion_status": {
+    "L1_dpbench_staged_20k": "completed (3/3 seeds: 0, 1, 2)",
+    "L2_parity_tier2_20k": "partial snapshot synced (puredamped_only seed_0, unstaged_all6 seed_0; seed_1/2 running at snapshot time)",
+    "L3_anisotropic_cartpole_15k": "completed (3/3 seeds: 0, 1, 2)",
+    "L4_five_env_100ep": "partial snapshot synced (9/15 runs completed: mass_spring 3/3 seeds, pendulum_multi_v2 3/3 seeds, cart_pole 3/3 seeds)"
+  }
+}
