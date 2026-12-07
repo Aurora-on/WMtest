@@ -1,7 +1,8 @@
 # 正交端口黎曼世界模型（`OPR-WM`）：代码、推导与多随机种子实验归档
 
 - **完整架构与核心思想推导报告**：[`architecture_and_derivations.md`](architecture_and_derivations.md)（直白讲解整体设计、五大组件的动机、核心公式一步步推导及逐项实验对比）
-- **核心模型源码**：[`opr_models.py`](opr_models.py)
+- **下一阶段闭环规划方案**：[`latent_mpc_plan.md`](latent_mpc_plan.md)（基于官方受控单摆基准的未知摩擦在线辨识 + 潜空间 CEM/MPC 闭环控制设计）
+- **核心模型源码**：[`opr_models.py`](opr_models.py) · **零重训深度消融与诊断**：[`server_p1_diagnostics_and_ablations.py`](server_p1_diagnostics_and_ablations.py) → [`p1_diagnostics/summary.json`](server_received/results/p1_diagnostics/summary.json)
 - **双精度数学性质单元测试**：[`test_opr_properties.py`](test_opr_properties.py) → [`opr_theorem_verification.json`](opr_theorem_verification.json)
 - **第一阶段保守结构消融归档**：[`../structural_hamiltonian/README.md`](../structural_hamiltonian/README.md)
 
@@ -74,6 +75,20 @@
 | | **`OPR_Parity_Calibrated`（3 种子）** | `0.0447 ± 0.0361` / 32.0 | **0.1367 ± 0.0508 (-69.4%) / 2.0** | **0.2656 ± 0.0361 (-41.2%) / 80.3** |
 | **六档混合单阶段直训** | **`OPR_Parity_ZeroShot`（3 种子）** | **`0.0000 ± 0.0000` / 17.7** | **0.1324 ± 0.0326 / 9.3** | **0.2821 ± 0.0263 / 68.7** |
 
+### 1.5 `P1`：关键消融与根因诊断（历史帧长敏感性 · 无学习阻尼基线 · 无阻尼全视野拆解，3 种子 `mean ± std`）
+
+数据来源：[`server_p1_diagnostics_and_ablations.py`](server_p1_diagnostics_and_ablations.py) → [`server_received/results/p1_diagnostics/summary.json`](server_received/results/p1_diagnostics/summary.json)。
+
+1. **历史观测窗口帧长消融（`K = 4 ~ 21` 帧，锚定同一预测起点 `t = 20`，初速仅用最后 4 帧因果差分）**：
+   - **仅给 `4` 帧（`0.3 s`）或 `5` 帧（`0.4 s`）**：`Test-Multi (768)` 32 秒角误差已达 **`0.3599 ± 0.0018 rad`** 与 **`0.3381 ± 0.0079 rad`**，**在帧数少 4–5 倍的情况下仍比给满 21 帧的 `LeWM`（`0.525`）与 `LeHami`（`0.520`）低 `31%–35%`**；且强阻尼 $b=1.0$ 在 `5` 帧时即估得中位数 `0.9868 s⁻¹`。
+   - **跨过半周期 `K = 11`（`1.0 s`）至整周期 `K = 21`（`2.0 s ≈ T₀`）**：消除最高点零速度盲区后，整体阻尼盲测 `RMSE` 从 `0.3803` 单调收敛至 `0.1140`（`K=11`）$\to$ `0.0619`（`K=15`）$\to$ **`0.0482 ± 0.0066 s⁻¹`**（`K=21`，弱阻尼 $b=0.05$ 中位数收敛至 `0.0494 s⁻¹`）。
+2. **与 4 种无学习简单阻尼基线的跨潜空间对比（`LeWM-64D` / `LeHami-32D` / `OPR-32D`）**：
+   - PCA 主轴波峰对数衰减率（`LeHami` 上 `40.1%` 轨迹不足 2 个波峰，`RMSE = 0.3928 ~ 0.9638 s⁻¹`）、PCA 主轴 Hilbert 包络回归（`RMSE = 0.3035 ~ 1.0751 s⁻¹`）、PCA 二维相椭圆能量比（`RMSE = 0.3730 ~ 0.9195 s⁻¹`）与潜速度欧氏范数衰减（`RMSE = 0.4093 ~ 0.5264 s⁻¹`）均比本文能量损耗比（**`0.0482 s⁻¹`**）误差高出 **`6.3× ~ 20×`**。
+   - 内部拆项对照显示：若保留 `OPR` 学习到的非线性势能 $V_\phi(q)$ 并用无阻尼训练集标定各向同性动能常数（`OPR_EuclidMetricAblation`），`RMSE` 亦达 `0.0438 ± 0.0103 s⁻¹`——表明在一维单摆上，击败所有无学习包络法的核心源于**学习的非线性哈密顿势能面消除了大摆角非简谐能量转换波纹**，而位置相关度规 $G(q)$ 免去了动能比例标定并在多自由度耦合系统中承担惯量解耦。
+3. **无阻尼 `Test-A` 全视野（`H = 32 / 80 / 160 / 320`）拆解**：
+   - 在前 **`8.0 秒`（`80` 步，约 4 个完整周期）** 内，`OPR-WM` 在无阻尼 `Test-A` 上**优于官方 `LeHami`**：`H = 32` (`3.2 s`) 为 **`0.0606 vs 0.1142 rad`（`-46.9%`）**，`H = 80` (`8.0 s`) 为 **`0.1447 vs 0.1507 rad`**（`OPR Conservative` 为 `0.1123 rad`, `-25.5%`）；
+   - 在 `H = 320`（`32.0 秒` = 连续 16 个周期）末端，时移对齐分析证明 **`60.3%` 的误差来自 2 步不动点近似引起的微小周期相位偏移**（相位对齐后末段误差由 `0.790` 降至 `0.316 rad`），而非死区过紧（放宽 `3×` 死区后 `Test-A = 0.4926 rad`、`Test-Multi = 0.1952 rad`，3 种子均保持 **`0 / 768` 卡死**）。
+
 ---
 
 ## 二、与已有文献的边界说明与客观局限
@@ -85,10 +100,10 @@
 
 ### 2.2 客观局限与适用范围
 
-1. **纯无阻尼单摆 32 秒末端的精度折中**：在 `L1` 无阻尼 `Test-A (128)` 320 步评测上，`OPR_20k_ZeroShot` 的角误差为 `0.5105 ± 0.0217 rad`，高于同预算纯欧氏基线 `LeWM`（`0.251 rad`）与 `LeHami`（`0.305 rad`）——原因是 320 步推演触碰安全管道边界时产生约 `8.5%` 的微小速度折损，以此换取 768 条多档阻尼轨迹不卡死（`0.3/768` vs `Ours-2D` `451/768`）。
+1. **纯无阻尼单摆超长程（16 周期）末端的相位漂移折中**：如 `1.5` 节全视野诊断所示，在无阻尼 `Test-A (128)` 上，`OPR-WM` 在前 `80` 步（`8.0 s`）内精度显著优于 `LeHami`（`H=32` 降低 `46.9%`），但在 `320` 步（`32 s` = 16 个非线性周期）末端角误差为 `0.5105 ± 0.0217 rad`（高于显式蛙跳 `LeHami` 的 `0.3043 rad`），其中约 `60%` 源于训练期 2 步不动点近似带来的微小振幅—周期相位累积，以此换取多档阻尼 768 条轨迹几乎零卡死（放宽 `3×` 死区时达 `0 / 768` 卡死，`Test-Multi = 0.1952 rad`）。
 2. **安全死区相对无死区纠偏的适用条件**：在冻结高曲率多摆长检查点（`pendulum_multi_v2` `a0m`）与 `two_body` 上，安全死区显著优于无死区纠偏（消除 `266×` 发散或再降 `19.8%` 误差）；而在两阶段从头联合训练的 `L4`（`mass_spring`、`cart_pole`、`pendulum_multi_v2`）中，`OPR_Deadzone` 与 `OPR_NoDeadzone` 的物理误差基本持平（差距 `< 1.5%`），核心收益主要来自位置相关度规与离线纠偏本身对长程振幅爆炸的抑制。
 3. **阻尼类型的适用假设**：组件三（能量损耗比）针对全局均匀粘性摩擦给出零样本闭式估计；当系统存在各向异性局部关节摩擦（如光滑导轨阻尼摆杆）时，需通过组件五从含阻尼数据中学习低秩耗散方向 $B$，此时不再是纯保守训练零样本泛化。库仑干摩擦与非光滑碰撞尚未纳入。
-4. **评测范围**：当前实验聚焦开环长程物理轨迹预测，尚未包含基于模型预测控制（MPC）的闭环控制评测。
+4. **评测范围与下一步计划**：当前已完成实验覆盖开环长程预测与在线阻尼辨识；基于官方受控单摆基准的闭环控制方案已制定完成，详见 [`latent_mpc_plan.md`](latent_mpc_plan.md)。
 
 ---
 
@@ -98,8 +113,10 @@
 experiments/opr_world_model/
   README.md                        本说明与多随机种子实验汇总表
   architecture_and_derivations.md  整体架构、核心思想一步步推导与五组件实验报告
+  latent_mpc_plan.md               未知摩擦在线辨识与潜空间闭环 CEM/MPC 实验方案
   opr_models.py                    OPR-WM 核心实现（度规因子、死区纠偏、能量损耗比、低秩局部阻尼）
   test_opr_properties.py           双精度数学定理单元测试（生成 opr_theorem_verification.json）
+  server_p1_diagnostics_and_ablations.py  P1：帧长敏感性、无学习阻尼基线与 Test-A 全视野拆解脚本
   long_opr_backbone.py             64×64 端到端长程训练共用骨干与 float64 多视野评测管线
   long_l1_dpbench_staged_20k.py    L1：20,000 步 32D 多档阻尼盲测训练与评测脚本
   long_l2_parity_tier2_20k.py      L2：20,000 步无预训练 / 纯摩擦正倒放分解训练脚本
@@ -109,7 +126,7 @@ experiments/opr_world_model/
   server_*.py / run_opr_server.sbatch  首轮服务器验证脚本（S-D1 / S-D2 / S-D3 / S-C1）
   aggregate_and_plot.py            首轮服务器 JSON 聚合脚本（生成 opr_master_summary.json）
   server_received/
-    results/                       首轮 13 组服务器实验 JSON 摘要
+    results/                       首轮 13 组服务器实验 + P1 三大深度消融诊断 JSON 摘要
     long_runs/                     L1(3/3种子)、L2(3/3种子+FreeMLP对照)、L3(3/3种子)、L4(5环境×3种子) 结果 JSON
 ```
 

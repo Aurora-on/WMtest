@@ -3,7 +3,8 @@
 ## 正交端口黎曼世界模型（`OPR-WM`）与保守结构消融（2026-12）
 
 - **[OPR-WM 多随机种子实验汇总与边界说明](../experiments/opr_world_model/README.md)**：汇总全部 3 种子完结的四大长程 GPU 套件——`L1`（20,000 步 32D 六档未知阻尼零样本盲测）、`L2`（20,000 步 32D 纯摩擦正倒放分解及同预算 `FreeMLP` 对照）、`L3`（15,000 步光滑导轨摆轴摩擦 `Cart-Pole`）与 `L4`（15,000 步五环境两阶段像素从头训练，5 环境 × 3 种子 = 15 组全齐）。
-- **[整体架构、核心思想推导与组件实验报告](../experiments/opr_world_model/architecture_and_derivations.md)**：五大组件动机、一步步公式推导、双精度定理核验与逐项对比。
+- **[整体架构、核心思想推导与组件实验报告](../experiments/opr_world_model/architecture_and_derivations.md)**：五大组件动机、一步步公式推导、无学习阻尼基线与历史帧长（`4~21` 帧）消融、以及无阻尼全视野相位拆解。
+- **[下一阶段设计：未知摩擦在线辨识与潜空间闭环 MPC 控制](../experiments/opr_world_model/latent_mpc_plan.md)**：对齐官方受控单摆规划协议的闭环控制方案。
 - **[保守结构消融原型与 C3 编码拉直失效诊断](../experiments/structural_hamiltonian/README.md)**：第一阶段位置相关度规与离线纠偏 $2\times 2$ 正交消融及椭圆双体轨道反事实实验。
 
 ![OPR-WM 多随机种子实测总览](../experiments/opr_world_model/opr_server_overview.svg)
