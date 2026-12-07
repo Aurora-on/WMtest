@@ -1,0 +1,206 @@
+{
+  "route": "puredamped_freemlp",
+  "seed": 0,
+  "steps": 20000,
+  "wall_sec": 1465.01,
+  "arms": {
+    "FreeMLP_32D_20k": {
+      "test_a_128": {
+        "horizons": {
+          "32": {
+            "all": {
+              "angle_mae_rad": 0.23693710260690573,
+              "angle_rmse_rad": 0.5328436632193131,
+              "omega_rmse_rad_s": 1.9448538015924508,
+              "omega_nrmse": 0.7481751846732728,
+              "velocity_rms_ratio": 0.4437071501856509,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 128
+            }
+          },
+          "80": {
+            "all": {
+              "angle_mae_rad": 0.410886031620212,
+              "angle_rmse_rad": 0.7108090295899885,
+              "omega_rmse_rad_s": 2.1894232430044527,
+              "omega_nrmse": 0.8422597821088428,
+              "velocity_rms_ratio": 0.39124077127103113,
+              "stopped_trajectory_count": 7,
+              "dynamic_trajectory_count": 128
+            }
+          },
+          "160": {
+            "all": {
+              "angle_mae_rad": 0.6383943423108832,
+              "angle_rmse_rad": 0.9732097804959373,
+              "omega_rmse_rad_s": 2.4152100944103783,
+              "omega_nrmse": 0.9291188144479865,
+              "velocity_rms_ratio": 0.35507463941439804,
+              "stopped_trajectory_count": 25,
+              "dynamic_trajectory_count": 128
+            }
+          },
+          "320": {
+            "all": {
+              "angle_mae_rad": 0.8335257479329929,
+              "angle_rmse_rad": 1.163142856206262,
+              "omega_rmse_rad_s": 2.6088506144582695,
+              "omega_nrmse": 1.0036113196061809,
+              "velocity_rms_ratio": 0.34164889945469423,
+              "stopped_trajectory_count": 50,
+              "dynamic_trajectory_count": 128
+            }
+          }
+        },
+        "knn_nn_dist_end_median": 7.709379058843774
+      },
+      "test_single_128": {
+        "horizons": {
+          "32": {
+            "all": {
+              "angle_mae_rad": 0.0920819684529365,
+              "angle_rmse_rad": 0.20466463421836775,
+              "omega_rmse_rad_s": 1.4363017164397314,
+              "omega_nrmse": 0.5525378314112585,
+              "velocity_rms_ratio": 0.46817259070214073,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 128
+            }
+          },
+          "80": {
+            "all": {
+              "angle_mae_rad": 0.22803256760433088,
+              "angle_rmse_rad": 0.39767074022283305,
+              "omega_rmse_rad_s": 1.2949586009933056,
+              "omega_nrmse": 0.4981638669441929,
+              "velocity_rms_ratio": 0.4820426511208637,
+              "stopped_trajectory_count": 7,
+              "dynamic_trajectory_count": 128
+            }
+          },
+          "160": {
+            "all": {
+              "angle_mae_rad": 0.37302335064537956,
+              "angle_rmse_rad": 0.5598590847745805,
+              "omega_rmse_rad_s": 1.124524457749809,
+              "omega_nrmse": 0.4325987347520328,
+              "velocity_rms_ratio": 0.5497878880507886,
+              "stopped_trajectory_count": 17,
+              "dynamic_trajectory_count": 128
+            }
+          },
+          "320": {
+            "all": {
+              "angle_mae_rad": 0.446287465759397,
+              "angle_rmse_rad": 0.6042636179238825,
+              "omega_rmse_rad_s": 0.9086537669056027,
+              "omega_nrmse": 0.34955439802313987,
+              "velocity_rms_ratio": 0.6870630184944495,
+              "stopped_trajectory_count": 20,
+              "dynamic_trajectory_count": 128
+            }
+          }
+        },
+        "knn_nn_dist_end_median": 7.332273614541641
+      },
+      "test_multi_768": {
+        "horizons": {
+          "32": {
+            "all": {
+              "angle_mae_rad": 0.12215495189335517,
+              "angle_rmse_rad": 0.310739362360518,
+              "omega_rmse_rad_s": 1.4707383436790944,
+              "omega_nrmse": 0.5657854235558397,
+              "velocity_rms_ratio": 0.4577901502664549,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 761
+            }
+          },
+          "80": {
+            "all": {
+              "angle_mae_rad": 0.23693081254956452,
+              "angle_rmse_rad": 0.46727663716945655,
+              "omega_rmse_rad_s": 1.4997887797269427,
+              "omega_nrmse": 0.5769609758452413,
+              "velocity_rms_ratio": 0.4336283507768963,
+              "stopped_trajectory_count": 30,
+              "dynamic_trajectory_count": 761
+            }
+          },
+          "160": {
+            "all": {
+              "angle_mae_rad": 0.36212356124911305,
+              "angle_rmse_rad": 0.6380780851129305,
+              "omega_rmse_rad_s": 1.5192518475984766,
+              "omega_nrmse": 0.5844483172521739,
+              "velocity_rms_ratio": 0.4282928064775277,
+              "stopped_trajectory_count": 85,
+              "dynamic_trajectory_count": 761
+            }
+          },
+          "320": {
+            "all": {
+              "angle_mae_rad": 0.4514287609010636,
+              "angle_rmse_rad": 0.7300378274037969,
+              "omega_rmse_rad_s": 1.5052295466930734,
+              "omega_nrmse": 0.5790540107182565,
+              "velocity_rms_ratio": 0.47632107461740175,
+              "stopped_trajectory_count": 133,
+              "dynamic_trajectory_count": 761
+            }
+          }
+        },
+        "knn_nn_dist_end_median": 8.445002977810287
+      },
+      "val_long_384": {
+        "horizons": {
+          "32": {
+            "all": {
+              "angle_mae_rad": 0.11298401070282975,
+              "angle_rmse_rad": 0.28155224815425456,
+              "omega_rmse_rad_s": 1.458261771018266,
+              "omega_nrmse": 0.5609857506719645,
+              "velocity_rms_ratio": 0.45595583996888017,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 381
+            }
+          },
+          "80": {
+            "all": {
+              "angle_mae_rad": 0.23117883501181738,
+              "angle_rmse_rad": 0.4427341805125356,
+              "omega_rmse_rad_s": 1.4899306900516682,
+              "omega_nrmse": 0.5731686198042448,
+              "velocity_rms_ratio": 0.43489854970778324,
+              "stopped_trajectory_count": 20,
+              "dynamic_trajectory_count": 381
+            }
+          },
+          "160": {
+            "all": {
+              "angle_mae_rad": 0.35298373561804225,
+              "angle_rmse_rad": 0.6184618692554719,
+              "omega_rmse_rad_s": 1.5124156381584386,
+              "omega_nrmse": 0.5818184628867312,
+              "velocity_rms_ratio": 0.43008391435045706,
+              "stopped_trajectory_count": 50,
+              "dynamic_trajectory_count": 381
+            }
+          },
+          "320": {
+            "all": {
+              "angle_mae_rad": 0.4388613689422795,
+              "angle_rmse_rad": 0.7121903496792821,
+              "omega_rmse_rad_s": 1.4878114838866645,
+              "omega_nrmse": 0.5723533721683741,
+              "velocity_rms_ratio": 0.466932433771447,
+              "stopped_trajectory_count": 75,
+              "dynamic_trajectory_count": 381
+            }
+          }
+        },
+        "knn_nn_dist_end_median": 8.533023194443054
+      }
+    }
+  }
+}

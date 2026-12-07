@@ -24,8 +24,8 @@
   <rect width="1240" height="720" fill="url(#bgGrad)" rx="14"/>
 
   <!-- Header -->
-  <text x="36" y="42" font-size="22" font-weight="700" fill="#0f172a">正交端口黎曼世界模型（OPR-WM）— L40 GPU 多随机种子实测总览</text>
-  <text x="36" y="66" font-size="13" fill="#475569">64×64 视频帧输入 · 零物理坐标标签 · 零阻尼真值标签 · 无图像解码器 · 覆盖全局未知阻尼 / 纯摩擦正倒放分解 / 局部关节阻尼 / 长程外推</text>
+  <text x="36" y="42" font-size="22" font-weight="700" fill="#0f172a">正交端口黎曼世界模型（OPR-WM）— L40 GPU 四大长程实验（全 3 随机种子完结）总览</text>
+  <text x="36" y="66" font-size="13" fill="#475569">64×64 视频帧输入 · 零物理坐标标签 · 零阻尼真值标签 · 无图像解码器 · L1 / L2 / L3 / L4 全部 3 随机种子 100% 完结</text>
 
   <!-- Panel A: L1 DP-Bench 20k Staged 3-seed -->
   <g transform="translate(28, 86)" filter="url(#cardShadow)">
@@ -62,39 +62,39 @@
     <text x="28" y="278" font-size="11.5" fill="#1e3a8a" font-weight="600">Test-Single(b=0.2): 0.095±0.006 (-85.1%) | 3种子盲测 b̂ 中位数: 0.001 / 0.049 / 0.098 / 0.198 / 0.491 / 0.967 s⁻¹</text>
   </g>
 
-  <!-- Panel B: L2 Parity Tier-2 20k -->
+  <!-- Panel B: L2 Parity Tier-2 20k 3-seed -->
   <g transform="translate(630, 86)" filter="url(#cardShadow)">
     <rect width="582" height="292" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
-    <text x="20" y="30" font-size="15.5" font-weight="700" fill="#0f172a">B. 无保守预训练 &amp; 纯摩擦视频正倒放对称分解（L2: 20,000步）</text>
+    <text x="20" y="30" font-size="15.5" font-weight="700" fill="#0f172a">B. 无保守预训练 &amp; 纯摩擦视频正倒放对称分解（L2: 20,000步 32D，3种子）</text>
     <text x="20" y="50" font-size="12" fill="#64748b">剔除全部无阻尼视频，直接从衰减视频剥离保守力与摩擦力（Test-Multi 32s MAE）</text>
 
     <g transform="translate(20, 68)" font-size="12.5">
-      <text x="0" y="18" fill="#334155">FreeMLP (六档混合直训)</text>
-      <rect x="202" y="4" width="275" height="20" rx="4" fill="#cbd5e1"/>
-      <text x="485" y="19" fill="#334155" font-weight="600">0.717</text>
+      <text x="0" y="18" fill="#334155">FreeMLP-16D (六档混合直训)</text>
+      <rect x="208" y="4" width="268" height="20" rx="4" fill="#cbd5e1"/>
+      <text x="484" y="19" fill="#334155" font-weight="600">0.717</text>
 
-      <text x="0" y="52" fill="#334155">FreeMLP (纯摩擦 仅b&gt;0 训练)</text>
-      <rect x="202" y="38" width="238" height="20" rx="4" fill="#94a3b8"/>
-      <text x="448" y="53" fill="#334155" font-weight="600">0.622</text>
+      <text x="0" y="52" fill="#334155">FreeMLP-32D (20k 仅b&gt;0 同预算)</text>
+      <rect x="208" y="38" width="169" height="20" rx="4" fill="#94a3b8"/>
+      <text x="385" y="53" fill="#334155" font-weight="600">0.451 (133卡死, b=0.2为0.446)</text>
 
       <text x="0" y="86" fill="#334155">OPR正倒放 (1.8k步 仅b&gt;0 3种子)</text>
-      <rect x="202" y="72" width="163" height="20" rx="4" fill="#99f6e4"/>
-      <text x="373" y="87" fill="#0f766e" font-weight="600">0.426 (244卡死)</text>
+      <rect x="208" y="72" width="159" height="20" rx="4" fill="#99f6e4"/>
+      <text x="375" y="87" fill="#0f766e" font-weight="600">0.426 (244卡死)</text>
 
-      <text x="0" y="120" fill="#0f172a" font-weight="600">OPR正倒放 (20k 六档直训 ZeroShot)</text>
-      <rect x="202" y="106" width="121" height="20" rx="4" fill="#2dd4bf"/>
-      <text x="331" y="121" fill="#0f766e" font-weight="700">0.3157 (-56.0%)</text>
+      <text x="0" y="120" fill="#0f172a" font-weight="600">OPR正倒放 (20k 六档直训 3种子)</text>
+      <rect x="208" y="106" width="106" height="20" rx="4" fill="#2dd4bf"/>
+      <text x="322" y="121" fill="#0f766e" font-weight="700">0.282±0.026 (ZeroShot)</text>
 
-      <text x="0" y="154" fill="#0f172a" font-weight="600">OPR正倒放 (20k 仅b&gt;0 ZeroShot)</text>
-      <rect x="202" y="140" width="123" height="20" rx="4" fill="#14b8a6"/>
-      <text x="333" y="155" fill="#0f766e" font-weight="700">0.3213 (卡死降68%)</text>
+      <text x="0" y="154" fill="#0f172a" font-weight="600">OPR正倒放 (20k 仅b&gt;0 3种子 ZeroShot)</text>
+      <rect x="208" y="140" width="107" height="20" rx="4" fill="#14b8a6"/>
+      <text x="323" y="155" fill="#0f766e" font-weight="700">0.287±0.028 (-36.5%, b=0.2降68%)</text>
 
-      <text x="0" y="190" fill="#0f172a" font-weight="700">OPR正倒放 (20k 仅b&gt;0 Calibrated)</text>
-      <rect x="202" y="175" width="97" height="22" rx="4" fill="url(#oprTeal)"/>
-      <text x="307" y="191" fill="#0f766e" font-weight="700">0.2521 (-59.5%, b=0.2达0.114)</text>
+      <text x="0" y="190" fill="#0f172a" font-weight="700">OPR正倒放 (20k 仅b&gt;0 3种子 校准)</text>
+      <rect x="208" y="175" width="99" height="22" rx="4" fill="url(#oprTeal)"/>
+      <text x="315" y="191" fill="#0f766e" font-weight="700">0.266±0.036 (-41.2%, b=0.2达0.137)</text>
     </g>
     <rect x="20" y="264" width="542" height="20" rx="4" fill="#f0fdfa"/>
-    <text x="28" y="278" font-size="11.5" fill="#115e59" font-weight="600">100% 剔除 b=0 视频训练后，对未见无阻尼轨迹零标定盲测中位数 b̂ = 0.0000 s⁻¹</text>
+    <text x="28" y="278" font-size="11.5" fill="#115e59" font-weight="600">100% 剔除 b=0 视频训练后，3个独立种子对未见无阻尼轨迹零标定盲测中位数全部为 b̂ = 0.0000 s⁻¹</text>
   </g>
 
   <!-- Panel C: L3 Anisotropic Cart-Pole 15k 3-seed -->
@@ -142,34 +142,34 @@
     <text x="28" y="280" font-size="11.5" fill="#3730a3" font-weight="600">3个独立随机种子一致证实：低秩局部阻尼精准消减摆轴摩擦，且多设一维 r=2 未误伤光滑小车</text>
   </g>
 
-  <!-- Panel D: L4 & 5-Env Conservative Long-Horizon -->
+  <!-- Panel D: L4 All 5 Envs x 3 Seeds -->
   <g transform="translate(630, 398)" filter="url(#cardShadow)">
     <rect width="582" height="294" rx="12" fill="#ffffff" stroke="#e2e8f0"/>
-    <text x="20" y="30" font-size="15.5" font-weight="700" fill="#0f172a">D. 官方 64×64 保守基准 &amp; L4 15,000步像素从头训 4× 长程外推</text>
-    <text x="20" y="50" font-size="12" fill="#64748b">相对可分离哈密顿基线 (LeHami) 的长程物理误差变化与离线漂移倍数压降</text>
+    <text x="20" y="30" font-size="15.5" font-weight="700" fill="#0f172a">D. 五环境 15,000步像素从头训练长程预测（L4: 5环境×3种子=15组全齐）</text>
+    <text x="20" y="50" font-size="12" fill="#64748b">相对同预算 E2E100ep_LeHami 的物理误差降幅与 4× 外推离线漂移压降（4/5 环境误差显著降低）</text>
 
     <g transform="translate(20, 74)" font-size="12.5">
-      <text x="0" y="18" fill="#334155">官方 cart_pole (a0r, M(q)耦合)</text>
-      <rect x="228" y="4" width="234" height="20" rx="4" fill="url(#oprBlue)"/>
-      <text x="470" y="19" fill="#1d4ed8" font-weight="700">-72.7% (0.270 → 0.074)</text>
+      <text x="0" y="18" fill="#0f172a" font-weight="700">two_body (test_K / 4×外推)</text>
+      <rect x="216" y="4" width="210" height="20" rx="4" fill="url(#oprBlue)"/>
+      <text x="434" y="19" fill="#1d4ed8" font-weight="700">-59.7% / 4×外推 -22.8% (离线降49×)</text>
 
-      <text x="0" y="56" fill="#334155">官方 mass_spring (a0k, 3种子 4K)</text>
-      <rect x="228" y="42" width="212" height="20" rx="4" fill="url(#oprBlue)"/>
-      <text x="448" y="57" fill="#1d4ed8" font-weight="700">-66.0% (0.262 → 0.089)</text>
+      <text x="0" y="56" fill="#0f172a" font-weight="700">mass_spring (266步 4×外推)</text>
+      <rect x="216" y="42" width="142" height="20" rx="4" fill="url(#oprTeal)"/>
+      <text x="366" y="57" fill="#0f766e" font-weight="700">-40.2% (0.393 → 0.235, 离线降40×)</text>
 
-      <text x="0" y="94" fill="#334155">官方 two_body (a0v, 266步轨道)</text>
-      <rect x="228" y="80" width="142" height="20" rx="4" fill="#3b82f6"/>
-      <text x="378" y="95" fill="#1d4ed8" font-weight="700">-44.2% (0.861 → 0.480)</text>
+      <text x="0" y="94" fill="#0f172a" font-weight="700">cart_pole (150步 3.75×外推)</text>
+      <rect x="216" y="80" width="90" height="20" rx="4" fill="url(#oprTeal)"/>
+      <text x="314" y="95" fill="#0f766e" font-weight="700">-25.4% (端点 -35.0%, 离线降118×)</text>
 
-      <text x="0" y="132" fill="#0f172a" font-weight="700">L4: 15k步 mass_spring (3种子 266步)</text>
-      <rect x="228" y="118" width="130" height="20" rx="4" fill="url(#oprTeal)"/>
-      <text x="366" y="133" fill="#0f766e" font-weight="700">-40.2% (0.393 → 0.235)</text>
+      <text x="0" y="132" fill="#0f172a" font-weight="700">pendulum_swingup (受控 4×外推)</text>
+      <rect x="216" y="118" width="76" height="20" rx="4" fill="#3b82f6"/>
+      <text x="300" y="133" fill="#1d4ed8" font-weight="700">-25.8% (test_K) / -19.4% (4×, 端点-29%)</text>
 
-      <text x="0" y="170" fill="#0f172a" font-weight="700">L4: 15k步 cart_pole (3种子 150步)</text>
-      <rect x="228" y="156" width="84" height="20" rx="4" fill="url(#oprTeal)"/>
-      <text x="320" y="171" fill="#0f766e" font-weight="700">-25.4% (0.498 → 0.372, 端点-35%)</text>
+      <text x="0" y="170" fill="#334155">pendulum_multi_v2 (120步 4×)</text>
+      <rect x="216" y="156" width="52" height="20" rx="4" fill="#94a3b8"/>
+      <text x="276" y="171" fill="#475569">离线降8.6× / 振幅4.8×→1.7× (MAE +15.6%)</text>
     </g>
     <rect x="20" y="266" width="542" height="20" rx="4" fill="#eff6ff"/>
-    <text x="28" y="280" font-size="11.5" fill="#1e3a8a" font-weight="600">L4 4倍时长外推（3种子）：消除 LeHami 55× 振幅爆炸，离线偏离在弹簧压低 40×、小车摆杆压低 118×</text>
+    <text x="28" y="280" font-size="11.5" fill="#1e3a8a" font-weight="600">5/5 全部环境均消除 LeHami 4倍外推振幅暴涨（4.8×–54.6×），15组训练全部 0 发散</text>
   </g>
 </svg>

@@ -1,0 +1,1728 @@
+{
+  "route": "unstaged_all6",
+  "seed": 2,
+  "steps": 20000,
+  "deadzone": {
+    "tau_r": 0.0292440433986485,
+    "tau_v": 0.08745991624891758
+  },
+  "port_2scalar": {
+    "a": 0.8761824369430542,
+    "c0_sec": -0.04569463897496462
+  },
+  "wall_sec": 23554.28,
+  "arms": {
+    "OPR_Parity_20k_ZeroShot": {
+      "test_a_128": {
+        "horizons": {
+          "32": {
+            "all": {
+              "angle_mae_rad": 0.14903796999472302,
+              "angle_rmse_rad": 0.29713347486079456,
+              "omega_rmse_rad_s": 0.5939628303111367,
+              "omega_nrmse": 0.2284944245645757,
+              "velocity_rms_ratio": 0.9626853609374477,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 128
+            },
+            "by_damping": {
+              "0": {
+                "angle_mae_rad": 0.14903796999472302,
+                "angle_rmse_rad": 0.29713347486079456,
+                "omega_rmse_rad_s": 0.5939628303111367,
+                "omega_nrmse": 0.2284944245645757,
+                "velocity_rms_ratio": 0.9626853609374477,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              }
+            },
+            "b005_energy_band3": null
+          },
+          "80": {
+            "all": {
+              "angle_mae_rad": 0.32182091115206746,
+              "angle_rmse_rad": 0.5982835320129346,
+              "omega_rmse_rad_s": 1.4013880294598862,
+              "omega_nrmse": 0.5391067168553046,
+              "velocity_rms_ratio": 0.9474273650063578,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 128
+            },
+            "by_damping": {
+              "0": {
+                "angle_mae_rad": 0.32182091115206746,
+                "angle_rmse_rad": 0.5982835320129346,
+                "omega_rmse_rad_s": 1.4013880294598862,
+                "omega_nrmse": 0.5391067168553046,
+                "velocity_rms_ratio": 0.9474273650063578,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              }
+            },
+            "b005_energy_band3": null
+          },
+          "160": {
+            "all": {
+              "angle_mae_rad": 0.5341200872567735,
+              "angle_rmse_rad": 0.8672302182294758,
+              "omega_rmse_rad_s": 2.241994169191325,
+              "omega_nrmse": 0.8624835451372529,
+              "velocity_rms_ratio": 0.9152241606774874,
+              "stopped_trajectory_count": 1,
+              "dynamic_trajectory_count": 128
+            },
+            "by_damping": {
+              "0": {
+                "angle_mae_rad": 0.5341200872567735,
+                "angle_rmse_rad": 0.8672302182294758,
+                "omega_rmse_rad_s": 2.241994169191325,
+                "omega_nrmse": 0.8624835451372529,
+                "velocity_rms_ratio": 0.9152241606774874,
+                "stopped_trajectory_count": 1,
+                "dynamic_trajectory_count": 128
+              }
+            },
+            "b005_energy_band3": null
+          },
+          "320": {
+            "all": {
+              "angle_mae_rad": 0.7455297362588136,
+              "angle_rmse_rad": 1.0621543104343738,
+              "omega_rmse_rad_s": 2.7851326817266377,
+              "omega_nrmse": 1.0714261178831033,
+              "velocity_rms_ratio": 0.8638397032649393,
+              "stopped_trajectory_count": 11,
+              "dynamic_trajectory_count": 128
+            },
+            "by_damping": {
+              "0": {
+                "angle_mae_rad": 0.7455297362588136,
+                "angle_rmse_rad": 1.0621543104343738,
+                "omega_rmse_rad_s": 2.7851326817266377,
+                "omega_nrmse": 1.0714261178831033,
+                "velocity_rms_ratio": 0.8638397032649393,
+                "stopped_trajectory_count": 11,
+                "dynamic_trajectory_count": 128
+              }
+            },
+            "b005_energy_band3": null
+          }
+        },
+        "damping_diagnostics": {
+          "b0_gamma_median": 0.0,
+          "gamma_vs_true_b_rmse": 0.04493019035587696,
+          "median_by_true_b": {
+            "0": 0.0
+          },
+          "knn_selected_k": 3,
+          "knn_nn_dist_end_median": 0.7778761034802499
+        }
+      },
+      "test_single_128": {
+        "horizons": {
+          "32": {
+            "all": {
+              "angle_mae_rad": 0.08527824573402806,
+              "angle_rmse_rad": 0.12497126715363661,
+              "omega_rmse_rad_s": 0.36331100911874686,
+              "omega_nrmse": 0.1397638635452621,
+              "velocity_rms_ratio": 0.9801491688263423,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 128
+            },
+            "by_damping": {
+              "0.2": {
+                "angle_mae_rad": 0.08527824573402806,
+                "angle_rmse_rad": 0.12497126715363661,
+                "omega_rmse_rad_s": 0.36331100911874686,
+                "omega_nrmse": 0.1397638635452621,
+                "velocity_rms_ratio": 0.9801491688263423,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              }
+            },
+            "b005_energy_band3": null
+          },
+          "80": {
+            "all": {
+              "angle_mae_rad": 0.12301994224926345,
+              "angle_rmse_rad": 0.16523201433889248,
+              "omega_rmse_rad_s": 0.5175800320554412,
+              "omega_nrmse": 0.19911035767789062,
+              "velocity_rms_ratio": 0.9749358762960062,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 128
+            },
+            "by_damping": {
+              "0.2": {
+                "angle_mae_rad": 0.12301994224926345,
+                "angle_rmse_rad": 0.16523201433889248,
+                "omega_rmse_rad_s": 0.5175800320554412,
+                "omega_nrmse": 0.19911035767789062,
+                "velocity_rms_ratio": 0.9749358762960062,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              }
+            },
+            "b005_energy_band3": null
+          },
+          "160": {
+            "all": {
+              "angle_mae_rad": 0.13622278644752023,
+              "angle_rmse_rad": 0.17510062584582797,
+              "omega_rmse_rad_s": 0.5534763686199847,
+              "omega_nrmse": 0.21291949243973282,
+              "velocity_rms_ratio": 0.9724733685930317,
+              "stopped_trajectory_count": 1,
+              "dynamic_trajectory_count": 128
+            },
+            "by_damping": {
+              "0.2": {
+                "angle_mae_rad": 0.13622278644752023,
+                "angle_rmse_rad": 0.17510062584582797,
+                "omega_rmse_rad_s": 0.5534763686199847,
+                "omega_nrmse": 0.21291949243973282,
+                "velocity_rms_ratio": 0.9724733685930317,
+                "stopped_trajectory_count": 1,
+                "dynamic_trajectory_count": 128
+              }
+            },
+            "b005_energy_band3": null
+          },
+          "320": {
+            "all": {
+              "angle_mae_rad": 0.10984504622042301,
+              "angle_rmse_rad": 0.15161391665696358,
+              "omega_rmse_rad_s": 0.47701317066319615,
+              "omega_nrmse": 0.1835044962044439,
+              "velocity_rms_ratio": 0.993088643908076,
+              "stopped_trajectory_count": 3,
+              "dynamic_trajectory_count": 128
+            },
+            "by_damping": {
+              "0.2": {
+                "angle_mae_rad": 0.10984504622042301,
+                "angle_rmse_rad": 0.15161391665696358,
+                "omega_rmse_rad_s": 0.47701317066319615,
+                "omega_nrmse": 0.1835044962044439,
+                "velocity_rms_ratio": 0.993088643908076,
+                "stopped_trajectory_count": 3,
+                "dynamic_trajectory_count": 128
+              }
+            },
+            "b005_energy_band3": null
+          }
+        },
+        "damping_diagnostics": {
+          "b0_gamma_median": null,
+          "gamma_vs_true_b_rmse": 0.08441587955869796,
+          "median_by_true_b": {
+            "0.2": 0.16375771164894104
+          },
+          "knn_selected_k": 3,
+          "knn_nn_dist_end_median": 0.3234833365152052
+        }
+      },
+      "test_multi_768": {
+        "horizons": {
+          "32": {
+            "all": {
+              "angle_mae_rad": 0.08783195606464327,
+              "angle_rmse_rad": 0.16021189355622142,
+              "omega_rmse_rad_s": 0.37761913830296023,
+              "omega_nrmse": 0.14526812673767409,
+              "velocity_rms_ratio": 0.9725115173340898,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 761
+            },
+            "by_damping": {
+              "0": {
+                "angle_mae_rad": 0.14903796999472302,
+                "angle_rmse_rad": 0.29713347486079456,
+                "omega_rmse_rad_s": 0.5939628303111367,
+                "omega_nrmse": 0.2284944245645757,
+                "velocity_rms_ratio": 0.9626853609374477,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              },
+              "0.05": {
+                "angle_mae_rad": 0.11058879546077494,
+                "angle_rmse_rad": 0.15378193026302306,
+                "omega_rmse_rad_s": 0.3968154548762214,
+                "omega_nrmse": 0.15265285030172115,
+                "velocity_rms_ratio": 0.970820629008328,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              },
+              "0.1": {
+                "angle_mae_rad": 0.09980842661875827,
+                "angle_rmse_rad": 0.13946415317200625,
+                "omega_rmse_rad_s": 0.3825121469897268,
+                "omega_nrmse": 0.14715044183757106,
+                "velocity_rms_ratio": 0.9822418694877941,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              },
+              "0.2": {
+                "angle_mae_rad": 0.08527824573402806,
+                "angle_rmse_rad": 0.12497126715363661,
+                "omega_rmse_rad_s": 0.36331100911874686,
+                "omega_nrmse": 0.1397638635452621,
+                "velocity_rms_ratio": 0.9801491688263423,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              },
+              "0.5": {
+                "angle_mae_rad": 0.05048510368739163,
+                "angle_rmse_rad": 0.07118851227487678,
+                "omega_rmse_rad_s": 0.21988671041977972,
+                "omega_nrmse": 0.08458927865982156,
+                "velocity_rms_ratio": 0.9744449364496058,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              },
+              "1": {
+                "angle_mae_rad": 0.0317931948921836,
+                "angle_rmse_rad": 0.04397782565188674,
+                "omega_rmse_rad_s": 0.13661015809733118,
+                "omega_nrmse": 0.05255322028783209,
+                "velocity_rms_ratio": 0.9499418753234172,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 121
+              }
+            },
+            "b005_energy_band3": {
+              "angle_mae_rad": 0.19072687047960643,
+              "angle_rmse_rad": 0.23749746396918942,
+              "omega_rmse_rad_s": 0.5249924704550198,
+              "omega_nrmse": 0.20196188433965978,
+              "velocity_rms_ratio": 0.9458051233318795,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 32
+            }
+          },
+          "80": {
+            "all": {
+              "angle_mae_rad": 0.15009074035491518,
+              "angle_rmse_rad": 0.3011558492066637,
+              "omega_rmse_rad_s": 0.7737195829929051,
+              "omega_nrmse": 0.29764591632392,
+              "velocity_rms_ratio": 0.9657630288616051,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 761
+            },
+            "by_damping": {
+              "0": {
+                "angle_mae_rad": 0.32182091115206746,
+                "angle_rmse_rad": 0.5982835320129346,
+                "omega_rmse_rad_s": 1.4013880294598862,
+                "omega_nrmse": 0.5391067168553046,
+                "velocity_rms_ratio": 0.9474273650063578,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              },
+              "0.05": {
+                "angle_mae_rad": 0.21080291111495503,
+                "angle_rmse_rad": 0.311446676145149,
+                "omega_rmse_rad_s": 0.8832777026523424,
+                "omega_nrmse": 0.33979235753278614,
+                "velocity_rms_ratio": 0.9700509226721786,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              },
+              "0.1": {
+                "angle_mae_rad": 0.17220139273390483,
+                "angle_rmse_rad": 0.23785642533615745,
+                "omega_rmse_rad_s": 0.7275943825307059,
+                "omega_nrmse": 0.2799017905980475,
+                "velocity_rms_ratio": 0.9844270652042626,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              },
+              "0.2": {
+                "angle_mae_rad": 0.12301942244383765,
+                "angle_rmse_rad": 0.16523183968619276,
+                "omega_rmse_rad_s": 0.5175827274362876,
+                "omega_nrmse": 0.1991113945769423,
+                "velocity_rms_ratio": 0.9749374572954483,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              },
+              "0.5": {
+                "angle_mae_rad": 0.04667347143092643,
+                "angle_rmse_rad": 0.06438398781118918,
+                "omega_rmse_rad_s": 0.19940006610858693,
+                "omega_nrmse": 0.07670817269786595,
+                "velocity_rms_ratio": 0.9574476054478666,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              },
+              "1": {
+                "angle_mae_rad": 0.02602633325379975,
+                "angle_rmse_rad": 0.03470329238468636,
+                "omega_rmse_rad_s": 0.10362527649802744,
+                "omega_nrmse": 0.039864107172091295,
+                "velocity_rms_ratio": 0.9529601324030075,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 121
+              }
+            },
+            "b005_energy_band3": {
+              "angle_mae_rad": 0.30695957158788556,
+              "angle_rmse_rad": 0.4281233444451851,
+              "omega_rmse_rad_s": 1.046439216358042,
+              "omega_nrmse": 0.4025597468082055,
+              "velocity_rms_ratio": 0.9339697279221301,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 32
+            }
+          },
+          "160": {
+            "all": {
+              "angle_mae_rad": 0.22782775509938025,
+              "angle_rmse_rad": 0.45459605360395533,
+              "omega_rmse_rad_s": 1.2479884912260504,
+              "omega_nrmse": 0.48009470898462503,
+              "velocity_rms_ratio": 0.9485429794710948,
+              "stopped_trajectory_count": 6,
+              "dynamic_trajectory_count": 761
+            },
+            "by_damping": {
+              "0": {
+                "angle_mae_rad": 0.5341203830387422,
+                "angle_rmse_rad": 0.8672290332176912,
+                "omega_rmse_rad_s": 2.2419897256954107,
+                "omega_nrmse": 0.8624818357473885,
+                "velocity_rms_ratio": 0.9152125562411754,
+                "stopped_trajectory_count": 1,
+                "dynamic_trajectory_count": 128
+              },
+              "0.05": {
+                "angle_mae_rad": 0.38262743288369394,
+                "angle_rmse_rad": 0.5736528740107528,
+                "omega_rmse_rad_s": 1.664680530850396,
+                "omega_nrmse": 0.6403939784940137,
+                "velocity_rms_ratio": 0.9644583171986212,
+                "stopped_trajectory_count": 2,
+                "dynamic_trajectory_count": 128
+              },
+              "0.1": {
+                "angle_mae_rad": 0.2556301346414762,
+                "angle_rmse_rad": 0.35320242367350335,
+                "omega_rmse_rad_s": 1.0991853030293974,
+                "omega_nrmse": 0.42285089316780394,
+                "velocity_rms_ratio": 0.9787522069439838,
+                "stopped_trajectory_count": 2,
+                "dynamic_trajectory_count": 128
+              },
+              "0.2": {
+                "angle_mae_rad": 0.13622173360886786,
+                "angle_rmse_rad": 0.17510045128505106,
+                "omega_rmse_rad_s": 0.5534768369918944,
+                "omega_nrmse": 0.21291967261998068,
+                "velocity_rms_ratio": 0.9724739024337213,
+                "stopped_trajectory_count": 1,
+                "dynamic_trajectory_count": 128
+              },
+              "0.5": {
+                "angle_mae_rad": 0.03593384588794708,
+                "angle_rmse_rad": 0.050680232138959086,
+                "omega_rmse_rad_s": 0.1550854412964745,
+                "omega_nrmse": 0.05966056604723671,
+                "velocity_rms_ratio": 0.9595529027416418,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              },
+              "1": {
+                "angle_mae_rad": 0.022433000535554522,
+                "angle_rmse_rad": 0.02830211544264779,
+                "omega_rmse_rad_s": 0.09260675944766773,
+                "omega_nrmse": 0.03562534072999243,
+                "velocity_rms_ratio": 0.9748848857474998,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 121
+              }
+            },
+            "b005_energy_band3": {
+              "angle_mae_rad": 0.5756845754848082,
+              "angle_rmse_rad": 0.7977756069025516,
+              "omega_rmse_rad_s": 2.155355278719868,
+              "omega_nrmse": 0.8291540126935834,
+              "velocity_rms_ratio": 0.9006930742260045,
+              "stopped_trajectory_count": 1,
+              "dynamic_trajectory_count": 32
+            }
+          },
+          "320": {
+            "all": {
+              "angle_mae_rad": 0.27920426745666166,
+              "angle_rmse_rad": 0.5406838145290647,
+              "omega_rmse_rad_s": 1.4967965729761727,
+              "omega_nrmse": 0.5758098894054766,
+              "velocity_rms_ratio": 0.9253340217106224,
+              "stopped_trajectory_count": 37,
+              "dynamic_trajectory_count": 761
+            },
+            "by_damping": {
+              "0": {
+                "angle_mae_rad": 0.7455556589718328,
+                "angle_rmse_rad": 1.0622073647381434,
+                "omega_rmse_rad_s": 2.785287574304449,
+                "omega_nrmse": 1.0714857042555666,
+                "velocity_rms_ratio": 0.8638626463174053,
+                "stopped_trajectory_count": 11,
+                "dynamic_trajectory_count": 128
+              },
+              "0.05": {
+                "angle_mae_rad": 0.48942997352078066,
+                "angle_rmse_rad": 0.6770619783665166,
+                "omega_rmse_rad_s": 2.0133554539387446,
+                "omega_nrmse": 0.7745274155466927,
+                "velocity_rms_ratio": 0.9735972436802081,
+                "stopped_trajectory_count": 12,
+                "dynamic_trajectory_count": 128
+              },
+              "0.1": {
+                "angle_mae_rad": 0.2817646383244269,
+                "angle_rmse_rad": 0.3771399772439894,
+                "omega_rmse_rad_s": 1.1746020976381955,
+                "omega_nrmse": 0.45186334345465984,
+                "velocity_rms_ratio": 1.0003074444939,
+                "stopped_trajectory_count": 11,
+                "dynamic_trajectory_count": 128
+              },
+              "0.2": {
+                "angle_mae_rad": 0.10984451980109684,
+                "angle_rmse_rad": 0.1516138158558733,
+                "omega_rmse_rad_s": 0.47701344238820875,
+                "omega_nrmse": 0.18350460073564892,
+                "velocity_rms_ratio": 0.9930891446289258,
+                "stopped_trajectory_count": 3,
+                "dynamic_trajectory_count": 128
+              },
+              "0.5": {
+                "angle_mae_rad": 0.02779915303028587,
+                "angle_rmse_rad": 0.03911155588138294,
+                "omega_rmse_rad_s": 0.12322515080428283,
+                "omega_nrmse": 0.047404077305912416,
+                "velocity_rms_ratio": 0.9678638646442864,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              },
+              "1": {
+                "angle_mae_rad": 0.020831661091547334,
+                "angle_rmse_rad": 0.024196902926383136,
+                "omega_rmse_rad_s": 0.09250124309330926,
+                "omega_nrmse": 0.03558474913496171,
+                "velocity_rms_ratio": 1.030570109990132,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 121
+              }
+            },
+            "b005_energy_band3": {
+              "angle_mae_rad": 0.712728715853452,
+              "angle_rmse_rad": 0.9120098249596263,
+              "omega_rmse_rad_s": 2.5976847977359783,
+              "omega_nrmse": 0.9993158877431854,
+              "velocity_rms_ratio": 0.8597935978879306,
+              "stopped_trajectory_count": 2,
+              "dynamic_trajectory_count": 32
+            }
+          }
+        },
+        "damping_diagnostics": {
+          "b0_gamma_median": 0.0,
+          "gamma_vs_true_b_rmse": 0.12146894547712926,
+          "median_by_true_b": {
+            "0": 0.0,
+            "0.05": 0.041920505464076996,
+            "0.1": 0.08603686094284058,
+            "0.2": 0.1637575328350067,
+            "0.5": 0.4022237956523895,
+            "1": 0.8070360422134399
+          },
+          "knn_selected_k": 3,
+          "knn_nn_dist_end_median": 0.3429340165205481
+        }
+      },
+      "val_long_384": {
+        "horizons": {
+          "32": {
+            "all": {
+              "angle_mae_rad": 0.08172084470594047,
+              "angle_rmse_rad": 0.13667710547553438,
+              "omega_rmse_rad_s": 0.3517846034645927,
+              "omega_nrmse": 0.13532971498774343,
+              "velocity_rms_ratio": 0.9764506497482999,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 381
+            },
+            "by_damping": {
+              "0": {
+                "angle_mae_rad": 0.14193866635595787,
+                "angle_rmse_rad": 0.24427058213813743,
+                "omega_rmse_rad_s": 0.5759221440314286,
+                "omega_nrmse": 0.22155426598921063,
+                "velocity_rms_ratio": 0.9636715905129921,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 64
+              },
+              "0.05": {
+                "angle_mae_rad": 0.10556567201829226,
+                "angle_rmse_rad": 0.14507903310962764,
+                "omega_rmse_rad_s": 0.36639489193863717,
+                "omega_nrmse": 0.1409502172940081,
+                "velocity_rms_ratio": 0.9758511497773522,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 64
+              },
+              "0.1": {
+                "angle_mae_rad": 0.09212163427274059,
+                "angle_rmse_rad": 0.12298946131295864,
+                "omega_rmse_rad_s": 0.3543616200705202,
+                "omega_nrmse": 0.13632107992914272,
+                "velocity_rms_ratio": 0.9896634439157938,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 64
+              },
+              "0.2": {
+                "angle_mae_rad": 0.07860977643635253,
+                "angle_rmse_rad": 0.10659831808968107,
+                "omega_rmse_rad_s": 0.3150966396074432,
+                "omega_nrmse": 0.12121604530643687,
+                "velocity_rms_ratio": 0.9828164275499228,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 64
+              },
+              "0.5": {
+                "angle_mae_rad": 0.04573573210837933,
+                "angle_rmse_rad": 0.0608432693371039,
+                "omega_rmse_rad_s": 0.19337663372680974,
+                "omega_nrmse": 0.07439098945719608,
+                "velocity_rms_ratio": 0.9753304727378439,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 64
+              },
+              "1": {
+                "angle_mae_rad": 0.026353587043920223,
+                "angle_rmse_rad": 0.03429622987538426,
+                "omega_rmse_rad_s": 0.11970938994724616,
+                "omega_nrmse": 0.0460515823130617,
+                "velocity_rms_ratio": 0.9682330257920846,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 61
+              }
+            },
+            "b005_energy_band3": {
+              "angle_mae_rad": 0.1789113059199794,
+              "angle_rmse_rad": 0.22220399361749332,
+              "omega_rmse_rad_s": 0.46133903600038,
+              "omega_nrmse": 0.17747473777923778,
+              "velocity_rms_ratio": 0.9493410495532153,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 16
+            }
+          },
+          "80": {
+            "all": {
+              "angle_mae_rad": 0.1519257029497729,
+              "angle_rmse_rad": 0.3101635634641935,
+              "omega_rmse_rad_s": 0.8014268026041228,
+              "omega_nrmse": 0.3083047402069451,
+              "velocity_rms_ratio": 0.9753184530968821,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 381
+            },
+            "by_damping": {
+              "0": {
+                "angle_mae_rad": 0.33215165072492664,
+                "angle_rmse_rad": 0.6156173183811974,
+                "omega_rmse_rad_s": 1.4279686336397477,
+                "omega_nrmse": 0.5493321376168608,
+                "velocity_rms_ratio": 0.9487358045659781,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 64
+              },
+              "0.05": {
+                "angle_mae_rad": 0.21959213016077564,
+                "angle_rmse_rad": 0.33467818964814133,
+                "omega_rmse_rad_s": 0.9602106889554058,
+                "omega_nrmse": 0.3693880789117562,
+                "velocity_rms_ratio": 0.9903510617028327,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 64
+              },
+              "0.1": {
+                "angle_mae_rad": 0.17245320924931332,
+                "angle_rmse_rad": 0.24049436311379008,
+                "omega_rmse_rad_s": 0.7734013797308043,
+                "omega_nrmse": 0.29752350517703025,
+                "velocity_rms_ratio": 0.9983087698007029,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 64
+              },
+              "0.2": {
+                "angle_mae_rad": 0.12061601385612875,
+                "angle_rmse_rad": 0.15593442810555938,
+                "omega_rmse_rad_s": 0.5033516565315065,
+                "omega_nrmse": 0.19363677530552714,
+                "velocity_rms_ratio": 0.9782332812014469,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 64
+              },
+              "0.5": {
+                "angle_mae_rad": 0.042958032822581614,
+                "angle_rmse_rad": 0.05632938705916967,
+                "omega_rmse_rad_s": 0.17966393434154698,
+                "omega_nrmse": 0.06911578502458651,
+                "velocity_rms_ratio": 0.9589829180569781,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 64
+              },
+              "1": {
+                "angle_mae_rad": 0.023783180884911315,
+                "angle_rmse_rad": 0.029805349909870563,
+                "omega_rmse_rad_s": 0.0939085733296798,
+                "omega_nrmse": 0.03612614178803963,
+                "velocity_rms_ratio": 0.9715200031547686,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 61
+              }
+            },
+            "b005_energy_band3": {
+              "angle_mae_rad": 0.3027686694981252,
+              "angle_rmse_rad": 0.4448231365560736,
+              "omega_rmse_rad_s": 1.0909086769973892,
+              "omega_nrmse": 0.41966691799964523,
+              "velocity_rms_ratio": 0.9499702022221981,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 16
+            }
+          },
+          "160": {
+            "all": {
+              "angle_mae_rad": 0.23710645845463094,
+              "angle_rmse_rad": 0.47735828570540234,
+              "omega_rmse_rad_s": 1.333872932381075,
+              "omega_nrmse": 0.5131340086837118,
+              "velocity_rms_ratio": 0.9649434408917335,
+              "stopped_trajectory_count": 3,
+              "dynamic_trajectory_count": 381
+            },
+            "by_damping": {
+              "0": {
+                "angle_mae_rad": 0.5324507746266175,
+                "angle_rmse_rad": 0.8711073960834439,
+                "omega_rmse_rad_s": 2.3009338529081056,
+                "omega_nrmse": 0.8851573362023086,
+                "velocity_rms_ratio": 0.916909408442255,
+                "stopped_trajectory_count": 1,
+                "dynamic_trajectory_count": 64
+              },
+              "0.05": {
+                "angle_mae_rad": 0.4252403915665803,
+                "angle_rmse_rad": 0.6495359020801877,
+                "omega_rmse_rad_s": 1.8803127180080803,
+                "omega_nrmse": 0.7233465640899615,
+                "velocity_rms_ratio": 0.9960022538978002,
+                "stopped_trajectory_count": 1,
+                "dynamic_trajectory_count": 64
+              },
+              "0.1": {
+                "angle_mae_rad": 0.2734859437832147,
+                "angle_rmse_rad": 0.3919995178077499,
+                "omega_rmse_rad_s": 1.2269556496592458,
+                "omega_nrmse": 0.4720034837673039,
+                "velocity_rms_ratio": 1.0083268776060028,
+                "stopped_trajectory_count": 1,
+                "dynamic_trajectory_count": 64
+              },
+              "0.2": {
+                "angle_mae_rad": 0.1365278575759048,
+                "angle_rmse_rad": 0.1736432196700765,
+                "omega_rmse_rad_s": 0.5588406613213481,
+                "omega_nrmse": 0.214983108059168,
+                "velocity_rms_ratio": 0.9820501610946151,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 64
+              },
+              "0.5": {
+                "angle_mae_rad": 0.03365621699407434,
+                "angle_rmse_rad": 0.04521344364284276,
+                "omega_rmse_rad_s": 0.14161421780650393,
+                "omega_nrmse": 0.05447825614089255,
+                "velocity_rms_ratio": 0.9616959580870277,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 64
+              },
+              "1": {
+                "angle_mae_rad": 0.021277566181393665,
+                "angle_rmse_rad": 0.025313411509680413,
+                "omega_rmse_rad_s": 0.08747484101201793,
+                "omega_nrmse": 0.033651118287062985,
+                "velocity_rms_ratio": 0.9964421381030178,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 61
+              }
+            },
+            "b005_energy_band3": {
+              "angle_mae_rad": 0.6082017455316964,
+              "angle_rmse_rad": 0.8567454273909925,
+              "omega_rmse_rad_s": 2.2790576250680274,
+              "omega_nrmse": 0.8767416646537307,
+              "velocity_rms_ratio": 0.92537202564117,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 16
+            }
+          },
+          "320": {
+            "all": {
+              "angle_mae_rad": 0.2849327344056091,
+              "angle_rmse_rad": 0.5532951474928172,
+              "omega_rmse_rad_s": 1.5552516255391378,
+              "omega_nrmse": 0.5982972453756643,
+              "velocity_rms_ratio": 0.9562791991464593,
+              "stopped_trajectory_count": 19,
+              "dynamic_trajectory_count": 381
+            },
+            "by_damping": {
+              "0": {
+                "angle_mae_rad": 0.7247503863755588,
+                "angle_rmse_rad": 1.0416892686513903,
+                "omega_rmse_rad_s": 2.787086138061309,
+                "omega_nrmse": 1.0721776024176977,
+                "velocity_rms_ratio": 0.874940269136264,
+                "stopped_trajectory_count": 7,
+                "dynamic_trajectory_count": 64
+              },
+              "0.05": {
+                "angle_mae_rad": 0.5250948260270716,
+                "angle_rmse_rad": 0.7424898894882733,
+                "omega_rmse_rad_s": 2.1872544962143396,
+                "omega_nrmse": 0.8414254764510737,
+                "velocity_rms_ratio": 1.034106953137115,
+                "stopped_trajectory_count": 6,
+                "dynamic_trajectory_count": 64
+              },
+              "0.1": {
+                "angle_mae_rad": 0.3016976128488608,
+                "angle_rmse_rad": 0.4192449680484222,
+                "omega_rmse_rad_s": 1.3076452362418247,
+                "omega_nrmse": 0.5030443498175952,
+                "velocity_rms_ratio": 1.0537842254406042,
+                "stopped_trajectory_count": 5,
+                "dynamic_trajectory_count": 64
+              },
+              "0.2": {
+                "angle_mae_rad": 0.11112589436168333,
+                "angle_rmse_rad": 0.1512191155309748,
+                "omega_rmse_rad_s": 0.4792192135471833,
+                "omega_nrmse": 0.18435314947636222,
+                "velocity_rms_ratio": 1.0016626611877235,
+                "stopped_trajectory_count": 1,
+                "dynamic_trajectory_count": 64
+              },
+              "0.5": {
+                "angle_mae_rad": 0.02667275493597977,
+                "angle_rmse_rad": 0.03558657445933208,
+                "omega_rmse_rad_s": 0.11502057291363206,
+                "omega_nrmse": 0.044247818684581754,
+                "velocity_rms_ratio": 0.9707317504765435,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 64
+              },
+              "1": {
+                "angle_mae_rad": 0.020254931884500504,
+                "angle_rmse_rad": 0.022480760689331487,
+                "omega_rmse_rad_s": 0.08998605212662067,
+                "omega_nrmse": 0.034617168196769875,
+                "velocity_rms_ratio": 1.0587798087456017,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 61
+              }
+            },
+            "b005_energy_band3": {
+              "angle_mae_rad": 0.7584275967083365,
+              "angle_rmse_rad": 0.9790051574020664,
+              "omega_rmse_rad_s": 2.770848628950659,
+              "omega_nrmse": 1.0659311167602425,
+              "velocity_rms_ratio": 0.8945922484277471,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 16
+            }
+          }
+        },
+        "damping_diagnostics": {
+          "b0_gamma_median": 0.0,
+          "gamma_vs_true_b_rmse": 0.11927422535943696,
+          "median_by_true_b": {
+            "0": 0.0,
+            "0.05": 0.034867629408836365,
+            "0.1": 0.08615563064813614,
+            "0.2": 0.17297157645225525,
+            "0.5": 0.4144112467765808,
+            "1": 0.7962791919708252
+          },
+          "knn_selected_k": 3,
+          "knn_nn_dist_end_median": 0.33601067502184345
+        }
+      }
+    },
+    "OPR_Parity_20k_Calibrated": {
+      "test_a_128": {
+        "horizons": {
+          "32": {
+            "all": {
+              "angle_mae_rad": 0.1458624103743299,
+              "angle_rmse_rad": 0.2951084711562735,
+              "omega_rmse_rad_s": 0.6016887730172694,
+              "omega_nrmse": 0.2314665547093727,
+              "velocity_rms_ratio": 0.9688798496195973,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 128
+            },
+            "by_damping": {
+              "0": {
+                "angle_mae_rad": 0.1458624103743299,
+                "angle_rmse_rad": 0.2951084711562735,
+                "omega_rmse_rad_s": 0.6016887730172694,
+                "omega_nrmse": 0.2314665547093727,
+                "velocity_rms_ratio": 0.9688798496195973,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              }
+            },
+            "b005_energy_band3": null
+          },
+          "80": {
+            "all": {
+              "angle_mae_rad": 0.2980452413409437,
+              "angle_rmse_rad": 0.5511267223130903,
+              "omega_rmse_rad_s": 1.3176452279443414,
+              "omega_nrmse": 0.5068912948335318,
+              "velocity_rms_ratio": 0.9618256604484843,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 128
+            },
+            "by_damping": {
+              "0": {
+                "angle_mae_rad": 0.2980452413409437,
+                "angle_rmse_rad": 0.5511267223130903,
+                "omega_rmse_rad_s": 1.3176452279443414,
+                "omega_nrmse": 0.5068912948335318,
+                "velocity_rms_ratio": 0.9618256604484843,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              }
+            },
+            "b005_energy_band3": null
+          },
+          "160": {
+            "all": {
+              "angle_mae_rad": 0.4906602117258429,
+              "angle_rmse_rad": 0.7956307123136058,
+              "omega_rmse_rad_s": 2.0686292734876393,
+              "omega_nrmse": 0.79579096765263,
+              "velocity_rms_ratio": 0.9439460137806238,
+              "stopped_trajectory_count": 2,
+              "dynamic_trajectory_count": 128
+            },
+            "by_damping": {
+              "0": {
+                "angle_mae_rad": 0.4906602117258429,
+                "angle_rmse_rad": 0.7956307123136058,
+                "omega_rmse_rad_s": 2.0686292734876393,
+                "omega_nrmse": 0.79579096765263,
+                "velocity_rms_ratio": 0.9439460137806238,
+                "stopped_trajectory_count": 2,
+                "dynamic_trajectory_count": 128
+              }
+            },
+            "b005_energy_band3": null
+          },
+          "320": {
+            "all": {
+              "angle_mae_rad": 0.717394905395894,
+              "angle_rmse_rad": 1.0272240645413733,
+              "omega_rmse_rad_s": 2.72638099122,
+              "omega_nrmse": 1.048824646832334,
+              "velocity_rms_ratio": 0.91490078837819,
+              "stopped_trajectory_count": 9,
+              "dynamic_trajectory_count": 128
+            },
+            "by_damping": {
+              "0": {
+                "angle_mae_rad": 0.717394905395894,
+                "angle_rmse_rad": 1.0272240645413733,
+                "omega_rmse_rad_s": 2.72638099122,
+                "omega_nrmse": 1.048824646832334,
+                "velocity_rms_ratio": 0.91490078837819,
+                "stopped_trajectory_count": 9,
+                "dynamic_trajectory_count": 128
+              }
+            },
+            "b005_energy_band3": null
+          }
+        },
+        "damping_diagnostics": {
+          "b0_gamma_median": 0.0,
+          "gamma_vs_true_b_rmse": 0.021182967653279896,
+          "median_by_true_b": {
+            "0": 0.0
+          },
+          "knn_selected_k": 3,
+          "knn_nn_dist_end_median": 0.8757589198851867
+        }
+      },
+      "test_single_128": {
+        "horizons": {
+          "32": {
+            "all": {
+              "angle_mae_rad": 0.09277441853925862,
+              "angle_rmse_rad": 0.14872217645872035,
+              "omega_rmse_rad_s": 0.47628017942492357,
+              "omega_nrmse": 0.18322251827139338,
+              "velocity_rms_ratio": 1.033964264050776,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 128
+            },
+            "by_damping": {
+              "0.2": {
+                "angle_mae_rad": 0.09277441853925862,
+                "angle_rmse_rad": 0.14872217645872035,
+                "omega_rmse_rad_s": 0.47628017942492357,
+                "omega_nrmse": 0.18322251827139338,
+                "velocity_rms_ratio": 1.033964264050776,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              }
+            },
+            "b005_energy_band3": null
+          },
+          "80": {
+            "all": {
+              "angle_mae_rad": 0.18316514536545297,
+              "angle_rmse_rad": 0.2692121746574386,
+              "omega_rmse_rad_s": 0.8786312975433744,
+              "omega_nrmse": 0.3380049095520575,
+              "velocity_rms_ratio": 1.1035653124841693,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 128
+            },
+            "by_damping": {
+              "0.2": {
+                "angle_mae_rad": 0.18316514536545297,
+                "angle_rmse_rad": 0.2692121746574386,
+                "omega_rmse_rad_s": 0.8786312975433744,
+                "omega_nrmse": 0.3380049095520575,
+                "velocity_rms_ratio": 1.1035653124841693,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              }
+            },
+            "b005_energy_band3": null
+          },
+          "160": {
+            "all": {
+              "angle_mae_rad": 0.2389938562574459,
+              "angle_rmse_rad": 0.3280116670826429,
+              "omega_rmse_rad_s": 1.0560118980008477,
+              "omega_nrmse": 0.4062423078572984,
+              "velocity_rms_ratio": 1.1776089728569494,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 128
+            },
+            "by_damping": {
+              "0.2": {
+                "angle_mae_rad": 0.2389938562574459,
+                "angle_rmse_rad": 0.3280116670826429,
+                "omega_rmse_rad_s": 1.0560118980008477,
+                "omega_nrmse": 0.4062423078572984,
+                "velocity_rms_ratio": 1.1776089728569494,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              }
+            },
+            "b005_energy_band3": null
+          },
+          "320": {
+            "all": {
+              "angle_mae_rad": 0.2151371796597017,
+              "angle_rmse_rad": 0.29431017244312935,
+              "omega_rmse_rad_s": 0.9374068002579593,
+              "omega_nrmse": 0.3606155410358958,
+              "velocity_rms_ratio": 1.263458209233527,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 128
+            },
+            "by_damping": {
+              "0.2": {
+                "angle_mae_rad": 0.2151371796597017,
+                "angle_rmse_rad": 0.29431017244312935,
+                "omega_rmse_rad_s": 0.9374068002579593,
+                "omega_nrmse": 0.3606155410358958,
+                "velocity_rms_ratio": 1.263458209233527,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              }
+            },
+            "b005_energy_band3": null
+          }
+        },
+        "damping_diagnostics": {
+          "b0_gamma_median": null,
+          "gamma_vs_true_b_rmse": 0.11626851300613306,
+          "median_by_true_b": {
+            "0.2": 0.09778699278831482
+          },
+          "knn_selected_k": 3,
+          "knn_nn_dist_end_median": 0.4487459452368219
+        }
+      },
+      "test_multi_768": {
+        "horizons": {
+          "32": {
+            "all": {
+              "angle_mae_rad": 0.09087852671952096,
+              "angle_rmse_rad": 0.1684926650520666,
+              "omega_rmse_rad_s": 0.4339619315826628,
+              "omega_nrmse": 0.1669429075014176,
+              "velocity_rms_ratio": 1.001997199856107,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 761
+            },
+            "by_damping": {
+              "0": {
+                "angle_mae_rad": 0.1458624103743299,
+                "angle_rmse_rad": 0.2951084711562735,
+                "omega_rmse_rad_s": 0.6016887730172694,
+                "omega_nrmse": 0.2314665547093727,
+                "velocity_rms_ratio": 0.9688798496195973,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              },
+              "0.05": {
+                "angle_mae_rad": 0.11225324450470525,
+                "angle_rmse_rad": 0.16052905474592202,
+                "omega_rmse_rad_s": 0.45511225733137944,
+                "omega_nrmse": 0.1750793282750455,
+                "velocity_rms_ratio": 0.9888777988017146,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              },
+              "0.1": {
+                "angle_mae_rad": 0.10991736372072579,
+                "angle_rmse_rad": 0.1681715039018176,
+                "omega_rmse_rad_s": 0.5002777487800601,
+                "omega_nrmse": 0.19245425891394857,
+                "velocity_rms_ratio": 1.017228680066385,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              },
+              "0.2": {
+                "angle_mae_rad": 0.09277441853925862,
+                "angle_rmse_rad": 0.14872217645872035,
+                "omega_rmse_rad_s": 0.47628017942492357,
+                "omega_nrmse": 0.18322251827139338,
+                "velocity_rms_ratio": 1.033964264050776,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              },
+              "0.5": {
+                "angle_mae_rad": 0.05216898750488737,
+                "angle_rmse_rad": 0.0721284354765695,
+                "omega_rmse_rad_s": 0.25487427460130696,
+                "omega_nrmse": 0.09804881339263721,
+                "velocity_rms_ratio": 1.0503993065730146,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              },
+              "1": {
+                "angle_mae_rad": 0.03229473567321885,
+                "angle_rmse_rad": 0.0433316303958162,
+                "omega_rmse_rad_s": 0.1367467401381783,
+                "omega_nrmse": 0.05260576269155939,
+                "velocity_rms_ratio": 1.0391231703742858,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 121
+              }
+            },
+            "b005_energy_band3": {
+              "angle_mae_rad": 0.19616695167166534,
+              "angle_rmse_rad": 0.25086678205888036,
+              "omega_rmse_rad_s": 0.6173191940428008,
+              "omega_nrmse": 0.2374794967247173,
+              "velocity_rms_ratio": 0.9599008695792255,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 32
+            }
+          },
+          "80": {
+            "all": {
+              "angle_mae_rad": 0.18320875888483915,
+              "angle_rmse_rad": 0.34981275391048994,
+              "omega_rmse_rad_s": 0.9647224559447173,
+              "omega_nrmse": 0.37112373230517165,
+              "velocity_rms_ratio": 1.0284888646371668,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 761
+            },
+            "by_damping": {
+              "0": {
+                "angle_mae_rad": 0.2980452413409437,
+                "angle_rmse_rad": 0.5511267223130903,
+                "omega_rmse_rad_s": 1.3176452279443414,
+                "omega_nrmse": 0.5068912948335318,
+                "velocity_rms_ratio": 0.9618256604484843,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              },
+              "0.05": {
+                "angle_mae_rad": 0.2623023094183551,
+                "angle_rmse_rad": 0.41095680655965716,
+                "omega_rmse_rad_s": 1.1839902622247294,
+                "omega_nrmse": 0.4554749217478569,
+                "velocity_rms_ratio": 1.0216604651174974,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              },
+              "0.1": {
+                "angle_mae_rad": 0.2686361385971742,
+                "angle_rmse_rad": 0.4262415995704224,
+                "omega_rmse_rad_s": 1.2643398728632278,
+                "omega_nrmse": 0.486385000813266,
+                "velocity_rms_ratio": 1.0775651351273048,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              },
+              "0.2": {
+                "angle_mae_rad": 0.18316054720462377,
+                "angle_rmse_rad": 0.26920081100795984,
+                "omega_rmse_rad_s": 0.8786342902056135,
+                "omega_nrmse": 0.3380060608137212,
+                "velocity_rms_ratio": 1.1035632974423697,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              },
+              "0.5": {
+                "angle_mae_rad": 0.05923722600808638,
+                "angle_rmse_rad": 0.07801070853881618,
+                "omega_rmse_rad_s": 0.25356250254479745,
+                "omega_nrmse": 0.09754418147643629,
+                "velocity_rms_ratio": 1.0781704714376834,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              },
+              "1": {
+                "angle_mae_rad": 0.0278710907398519,
+                "angle_rmse_rad": 0.03675550825305603,
+                "omega_rmse_rad_s": 0.10614679233428734,
+                "omega_nrmse": 0.040834121254849406,
+                "velocity_rms_ratio": 1.0562211257471217,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 121
+              }
+            },
+            "b005_energy_band3": {
+              "angle_mae_rad": 0.38348707565157075,
+              "angle_rmse_rad": 0.553686504792589,
+              "omega_rmse_rad_s": 1.4240391929173106,
+              "omega_nrmse": 0.547820502122324,
+              "velocity_rms_ratio": 0.9810891303770969,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 32
+            }
+          },
+          "160": {
+            "all": {
+              "angle_mae_rad": 0.3004741544181494,
+              "angle_rmse_rad": 0.5639388999576477,
+              "omega_rmse_rad_s": 1.5992696074131496,
+              "omega_nrmse": 0.6152307350243813,
+              "velocity_rms_ratio": 1.0565681277946997,
+              "stopped_trajectory_count": 2,
+              "dynamic_trajectory_count": 761
+            },
+            "by_damping": {
+              "0": {
+                "angle_mae_rad": 0.4906596256629758,
+                "angle_rmse_rad": 0.7956289610712982,
+                "omega_rmse_rad_s": 2.068624867922471,
+                "omega_nrmse": 0.7957892728545272,
+                "velocity_rms_ratio": 0.9439452882903145,
+                "stopped_trajectory_count": 2,
+                "dynamic_trajectory_count": 128
+              },
+              "0.05": {
+                "angle_mae_rad": 0.5396217654518802,
+                "angle_rmse_rad": 0.8308925409937772,
+                "omega_rmse_rad_s": 2.366537359978435,
+                "omega_nrmse": 0.9103946655981577,
+                "velocity_rms_ratio": 1.0782872799380343,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              },
+              "0.1": {
+                "angle_mae_rad": 0.46166453317419576,
+                "angle_rmse_rad": 0.6870929942024719,
+                "omega_rmse_rad_s": 2.0739617634141614,
+                "omega_nrmse": 0.797842348909297,
+                "velocity_rms_ratio": 1.1711365334824413,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              },
+              "0.2": {
+                "angle_mae_rad": 0.23899155717703127,
+                "angle_rmse_rad": 0.32800700384917486,
+                "omega_rmse_rad_s": 1.056013142991382,
+                "omega_nrmse": 0.40624278679870884,
+                "velocity_rms_ratio": 1.17760742292319,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              },
+              "0.5": {
+                "angle_mae_rad": 0.04828379932038864,
+                "angle_rmse_rad": 0.06440040343020602,
+                "omega_rmse_rad_s": 0.20327948178545055,
+                "omega_nrmse": 0.0782005638164607,
+                "velocity_rms_ratio": 1.0939022527584485,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              },
+              "1": {
+                "angle_mae_rad": 0.02362364572242471,
+                "angle_rmse_rad": 0.030361978195722353,
+                "omega_rmse_rad_s": 0.0920219583687376,
+                "omega_nrmse": 0.03540037078373352,
+                "velocity_rms_ratio": 1.0739108981465488,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 121
+              }
+            },
+            "b005_energy_band3": {
+              "angle_mae_rad": 0.8158985474936689,
+              "angle_rmse_rad": 1.143421395129605,
+              "omega_rmse_rad_s": 3.057254225835193,
+              "omega_nrmse": 1.1761098665280096,
+              "velocity_rms_ratio": 1.0148482287514653,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 32
+            }
+          },
+          "320": {
+            "all": {
+              "angle_mae_rad": 0.35094724424448365,
+              "angle_rmse_rad": 0.6271579610464938,
+              "omega_rmse_rad_s": 1.7750948244442795,
+              "omega_nrmse": 0.6828697853811597,
+              "velocity_rms_ratio": 1.0876781177582064,
+              "stopped_trajectory_count": 15,
+              "dynamic_trajectory_count": 761
+            },
+            "by_damping": {
+              "0": {
+                "angle_mae_rad": 0.7174274700253878,
+                "angle_rmse_rad": 1.0272954312815865,
+                "omega_rmse_rad_s": 2.7265030586064,
+                "omega_nrmse": 1.0488716055236695,
+                "velocity_rms_ratio": 0.9149259710375058,
+                "stopped_trajectory_count": 9,
+                "dynamic_trajectory_count": 128
+              },
+              "0.05": {
+                "angle_mae_rad": 0.6373598713137237,
+                "angle_rmse_rad": 0.8854712577076699,
+                "omega_rmse_rad_s": 2.5662531059819873,
+                "omega_nrmse": 0.9872242787166455,
+                "velocity_rms_ratio": 1.1862966999591658,
+                "stopped_trajectory_count": 5,
+                "dynamic_trajectory_count": 128
+              },
+              "0.1": {
+                "angle_mae_rad": 0.4787255877524599,
+                "angle_rmse_rad": 0.6563697639121611,
+                "omega_rmse_rad_s": 1.9937949232188696,
+                "omega_nrmse": 0.7670025806867836,
+                "velocity_rms_ratio": 1.335189574163689,
+                "stopped_trajectory_count": 1,
+                "dynamic_trajectory_count": 128
+              },
+              "0.2": {
+                "angle_mae_rad": 0.2151360301194944,
+                "angle_rmse_rad": 0.29430757383967127,
+                "omega_rmse_rad_s": 0.9374075015143934,
+                "omega_nrmse": 0.3606158108056141,
+                "velocity_rms_ratio": 1.263456825515477,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              },
+              "0.5": {
+                "angle_mae_rad": 0.03564030494540994,
+                "angle_rmse_rad": 0.049837523733422276,
+                "omega_rmse_rad_s": 0.15474642621336168,
+                "omega_nrmse": 0.05953014870059231,
+                "velocity_rms_ratio": 1.1019265577566577,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 128
+              },
+              "1": {
+                "angle_mae_rad": 0.021394201310425208,
+                "angle_rmse_rad": 0.025404792779505688,
+                "omega_rmse_rad_s": 0.09164281688353267,
+                "omega_nrmse": 0.03525451701802721,
+                "velocity_rms_ratio": 1.1234914224231969,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 121
+              }
+            },
+            "b005_energy_band3": {
+              "angle_mae_rad": 0.9398258897779513,
+              "angle_rmse_rad": 1.2020480534320408,
+              "omega_rmse_rad_s": 3.3320220192164225,
+              "omega_nrmse": 1.2818116135626423,
+              "velocity_rms_ratio": 1.067721692409009,
+              "stopped_trajectory_count": 1,
+              "dynamic_trajectory_count": 32
+            }
+          }
+        },
+        "damping_diagnostics": {
+          "b0_gamma_median": 0.0,
+          "gamma_vs_true_b_rmse": 0.1815518271106283,
+          "median_by_true_b": {
+            "0": 0.0,
+            "0.05": 0.0,
+            "0.1": 0.029689345508813858,
+            "0.2": 0.09778682887554169,
+            "0.5": 0.3067267835140228,
+            "1": 0.6614161729812622
+          },
+          "knn_selected_k": 3,
+          "knn_nn_dist_end_median": 0.4540680769716726
+        }
+      },
+      "val_long_384": {
+        "horizons": {
+          "32": {
+            "all": {
+              "angle_mae_rad": 0.08381546022323387,
+              "angle_rmse_rad": 0.14262421175427548,
+              "omega_rmse_rad_s": 0.3994985095158197,
+              "omega_nrmse": 0.15368500752548075,
+              "velocity_rms_ratio": 1.0040279964425038,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 381
+            },
+            "by_damping": {
+              "0": {
+                "angle_mae_rad": 0.13287302275700322,
+                "angle_rmse_rad": 0.23266701802833067,
+                "omega_rmse_rad_s": 0.5626451275657816,
+                "omega_nrmse": 0.21644666651928546,
+                "velocity_rms_ratio": 0.9694803872785046,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 64
+              },
+              "0.05": {
+                "angle_mae_rad": 0.10820549806435724,
+                "angle_rmse_rad": 0.15813355514263952,
+                "omega_rmse_rad_s": 0.42555113438667924,
+                "omega_nrmse": 0.16370731738137778,
+                "velocity_rms_ratio": 0.9910224415179838,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 64
+              },
+              "0.1": {
+                "angle_mae_rad": 0.10568140530797235,
+                "angle_rmse_rad": 0.1561328177969731,
+                "omega_rmse_rad_s": 0.47332320494211394,
+                "omega_nrmse": 0.18208498550263783,
+                "velocity_rms_ratio": 1.022080650563059,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 64
+              },
+              "0.2": {
+                "angle_mae_rad": 0.08283487792143529,
+                "angle_rmse_rad": 0.11650311837254711,
+                "omega_rmse_rad_s": 0.4159630659727274,
+                "omega_nrmse": 0.16001883712111623,
+                "velocity_rms_ratio": 1.0373433122554487,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 64
+              },
+              "0.5": {
+                "angle_mae_rad": 0.04546074995593848,
+                "angle_rmse_rad": 0.06018760053532158,
+                "omega_rmse_rad_s": 0.21908226249426394,
+                "omega_nrmse": 0.08427981170927752,
+                "velocity_rms_ratio": 1.0493441134960753,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 64
+              },
+              "1": {
+                "angle_mae_rad": 0.02783720733269655,
+                "angle_rmse_rad": 0.0365629797606094,
+                "omega_rmse_rad_s": 0.12195852061727058,
+                "omega_nrmse": 0.046916811233108036,
+                "velocity_rms_ratio": 1.057984557813308,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 61
+              }
+            },
+            "b005_energy_band3": {
+              "angle_mae_rad": 0.19304532136682376,
+              "angle_rmse_rad": 0.25245432524536815,
+              "omega_rmse_rad_s": 0.5905496448668075,
+              "omega_nrmse": 0.22718138980173427,
+              "velocity_rms_ratio": 0.960944252071894,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 16
+            }
+          },
+          "80": {
+            "all": {
+              "angle_mae_rad": 0.18139522289685708,
+              "angle_rmse_rad": 0.3495947100440573,
+              "omega_rmse_rad_s": 0.9637802803123082,
+              "omega_nrmse": 0.370761282219106,
+              "velocity_rms_ratio": 1.0353493098875541,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 381
+            },
+            "by_damping": {
+              "0": {
+                "angle_mae_rad": 0.2982632628046222,
+                "angle_rmse_rad": 0.5550592903761301,
+                "omega_rmse_rad_s": 1.2967288891571438,
+                "omega_nrmse": 0.4988448876321336,
+                "velocity_rms_ratio": 0.9651504984652848,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 64
+              },
+              "0.05": {
+                "angle_mae_rad": 0.26501449220826734,
+                "angle_rmse_rad": 0.42118978233012194,
+                "omega_rmse_rad_s": 1.2207257412211756,
+                "omega_nrmse": 0.4696068702571602,
+                "velocity_rms_ratio": 1.03660583771466,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 64
+              },
+              "0.1": {
+                "angle_mae_rad": 0.26966996651671604,
+                "angle_rmse_rad": 0.4232967989688812,
+                "omega_rmse_rad_s": 1.2797694769219268,
+                "omega_nrmse": 0.49232068958154274,
+                "velocity_rms_ratio": 1.0861625816052596,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 64
+              },
+              "0.2": {
+                "angle_mae_rad": 0.17545147981872372,
+                "angle_rmse_rad": 0.25048873164798674,
+                "omega_rmse_rad_s": 0.8382929432334172,
+                "omega_nrmse": 0.32248695356968154,
+                "velocity_rms_ratio": 1.105985570576923,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 64
+              },
+              "0.5": {
+                "angle_mae_rad": 0.05404233268400769,
+                "angle_rmse_rad": 0.06902444536448993,
+                "omega_rmse_rad_s": 0.22672308920327824,
+                "omega_nrmse": 0.0872191981708164,
+                "velocity_rms_ratio": 1.0784919011272152,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 64
+              },
+              "1": {
+                "angle_mae_rad": 0.025929803348805524,
+                "angle_rmse_rad": 0.033435915043382156,
+                "omega_rmse_rad_s": 0.09802598198781168,
+                "omega_nrmse": 0.0377100875739135,
+                "velocity_rms_ratio": 1.0762942023060067,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 61
+              }
+            },
+            "b005_energy_band3": {
+              "angle_mae_rad": 0.407168834558869,
+              "angle_rmse_rad": 0.6000540038255622,
+              "omega_rmse_rad_s": 1.5858231829324616,
+              "omega_nrmse": 0.6100579651684689,
+              "velocity_rms_ratio": 1.001060074209502,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 16
+            }
+          },
+          "160": {
+            "all": {
+              "angle_mae_rad": 0.3025516728601025,
+              "angle_rmse_rad": 0.5701807919124142,
+              "omega_rmse_rad_s": 1.6265902166661896,
+              "omega_nrmse": 0.6257408319049502,
+              "velocity_rms_ratio": 1.0666173899602427,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 381
+            },
+            "by_damping": {
+              "0": {
+                "angle_mae_rad": 0.47970914572933065,
+                "angle_rmse_rad": 0.7722615786640316,
+                "omega_rmse_rad_s": 2.0582968526364893,
+                "omega_nrmse": 0.7918161388649333,
+                "velocity_rms_ratio": 0.9478513811025697,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 64
+              },
+              "0.05": {
+                "angle_mae_rad": 0.5584959674043416,
+                "angle_rmse_rad": 0.8660970059970857,
+                "omega_rmse_rad_s": 2.452787069957552,
+                "omega_nrmse": 0.9435744823220703,
+                "velocity_rms_ratio": 1.0929567112042875,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 64
+              },
+              "0.1": {
+                "angle_mae_rad": 0.47281881612609256,
+                "angle_rmse_rad": 0.7021814814756923,
+                "omega_rmse_rad_s": 2.111236056274321,
+                "omega_nrmse": 0.8121815763213426,
+                "velocity_rms_ratio": 1.1883473591004152,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 64
+              },
+              "0.2": {
+                "angle_mae_rad": 0.23644090829449826,
+                "angle_rmse_rad": 0.32684094984822065,
+                "omega_rmse_rad_s": 1.0595768924741245,
+                "omega_nrmse": 0.4076137427673256,
+                "velocity_rms_ratio": 1.1927155970336263,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 64
+              },
+              "0.5": {
+                "angle_mae_rad": 0.04522435396132825,
+                "angle_rmse_rad": 0.05864378643880574,
+                "omega_rmse_rad_s": 0.18530059826281,
+                "omega_nrmse": 0.0712841804416503,
+                "velocity_rms_ratio": 1.0951454733952681,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 64
+              },
+              "1": {
+                "angle_mae_rad": 0.0226208456450237,
+                "angle_rmse_rad": 0.02831801554599773,
+                "omega_rmse_rad_s": 0.0875606390241311,
+                "omega_nrmse": 0.033684124337957304,
+                "velocity_rms_ratio": 1.0963772739052713,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 61
+              }
+            },
+            "b005_energy_band3": {
+              "angle_mae_rad": 0.9148822297344917,
+              "angle_rmse_rad": 1.2711831025736486,
+              "omega_rmse_rad_s": 3.359827412070111,
+              "omega_nrmse": 1.2925082041835863,
+              "velocity_rms_ratio": 1.044222265756725,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 16
+            }
+          },
+          "320": {
+            "all": {
+              "angle_mae_rad": 0.3529986759556331,
+              "angle_rmse_rad": 0.6357997179641262,
+              "omega_rmse_rad_s": 1.8054564663186923,
+              "omega_nrmse": 0.6945497517610351,
+              "velocity_rms_ratio": 1.110461606941527,
+              "stopped_trajectory_count": 5,
+              "dynamic_trajectory_count": 381
+            },
+            "by_damping": {
+              "0": {
+                "angle_mae_rad": 0.7197132148841636,
+                "angle_rmse_rad": 1.0300043347726127,
+                "omega_rmse_rad_s": 2.7821075787860017,
+                "omega_nrmse": 1.0702623764494732,
+                "velocity_rms_ratio": 0.9263946873563725,
+                "stopped_trajectory_count": 2,
+                "dynamic_trajectory_count": 64
+              },
+              "0.05": {
+                "angle_mae_rad": 0.6450992961626899,
+                "angle_rmse_rad": 0.9093204862711305,
+                "omega_rmse_rad_s": 2.6014424333718185,
+                "omega_nrmse": 1.0007614307107224,
+                "velocity_rms_ratio": 1.2184101252427646,
+                "stopped_trajectory_count": 3,
+                "dynamic_trajectory_count": 64
+              },
+              "0.1": {
+                "angle_mae_rad": 0.4828742733432282,
+                "angle_rmse_rad": 0.667453603434297,
+                "omega_rmse_rad_s": 2.026521363239355,
+                "omega_nrmse": 0.7795922726656752,
+                "velocity_rms_ratio": 1.3796553414533852,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 64
+              },
+              "0.2": {
+                "angle_mae_rad": 0.2153561408895844,
+                "angle_rmse_rad": 0.29910720792643397,
+                "omega_rmse_rad_s": 0.9565813349998772,
+                "omega_nrmse": 0.36799188524223775,
+                "velocity_rms_ratio": 1.2885932077280928,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 64
+              },
+              "0.5": {
+                "angle_mae_rad": 0.034054808388651756,
+                "angle_rmse_rad": 0.04615412279597009,
+                "omega_rmse_rad_s": 0.1434128019327141,
+                "omega_nrmse": 0.055170162139007106,
+                "velocity_rms_ratio": 1.104026036444377,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 64
+              },
+              "1": {
+                "angle_mae_rad": 0.02089432206548048,
+                "angle_rmse_rad": 0.024194506707017928,
+                "omega_rmse_rad_s": 0.08949345591745023,
+                "omega_nrmse": 0.03442766898635946,
+                "velocity_rms_ratio": 1.152076805392045,
+                "stopped_trajectory_count": 0,
+                "dynamic_trajectory_count": 61
+              }
+            },
+            "b005_energy_band3": {
+              "angle_mae_rad": 0.9992019084195732,
+              "angle_rmse_rad": 1.2869946061253723,
+              "omega_rmse_rad_s": 3.4972095213784065,
+              "omega_nrmse": 1.3453583901041817,
+              "velocity_rms_ratio": 1.1348595607832321,
+              "stopped_trajectory_count": 0,
+              "dynamic_trajectory_count": 16
+            }
+          }
+        },
+        "damping_diagnostics": {
+          "b0_gamma_median": 0.0,
+          "gamma_vs_true_b_rmse": 0.17911424753033708,
+          "median_by_true_b": {
+            "0": 0.0,
+            "0.05": 0.0,
+            "0.1": 0.02979341149330139,
+            "0.2": 0.10586000978946686,
+            "0.5": 0.31740522384643555,
+            "1": 0.6519911885261536
+          },
+          "knn_selected_k": 3,
+          "knn_nn_dist_end_median": 0.4534100897625664
+        }
+      }
+    }
+  }
+}
