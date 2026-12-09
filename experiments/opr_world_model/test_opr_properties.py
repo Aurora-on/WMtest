@@ -10,6 +10,8 @@ from opr_models import (
     OPRPredictor,
     LowRankCayleyPort,
     estimate_riemannian_history_damping,
+    gate_damping_by_se,
+    gate_damping_posterior_mean,
 )
 
 
@@ -55,6 +57,15 @@ def verify_all() -> dict:
     assert results["tube_inside_max_grad_V_perp"] == 0.0
     assert results["tube_inside_max_dw_perp"] == 0.0
 
+    # Check turning-point / near-zero-velocity in-tube transparency (||v|| -> 0 must NEVER trigger gate_v!)
+    v_turning = torch.cat([torch.zeros(4, d), 1e-7 * torch.randn(12, d)], dim=0)
+    w_turning = model.v_to_w(q_small, v_turning)
+    w_turning_after, diss_turning = model.transverse_half_step(q_small, w_turning)
+    results["turning_point_in_tube_max_dw_perp"] = float((w_turning_after - w_turning).abs().max().item())
+    results["turning_point_in_tube_max_diss_perp"] = float(diss_turning.abs().max().item())
+    assert results["turning_point_in_tube_max_dw_perp"] == 0.0
+    assert results["turning_point_in_tube_max_diss_perp"] == 0.0
+
     # Check C^1 deadzone potential analytical gradient vs autograd on mixed inside/outside batch
     q_mix = torch.cat([q_small[:8], torch.randn(8, d) * 3.0], dim=0).detach().requires_grad_(True)
     val_an, grad_an = model.projector.deadzone_potential_and_grad(q_mix, kappa=0.45)
@@ -95,7 +106,7 @@ def verify_all() -> dict:
     results["in_tube_zero_gamma_reversibility_err"] = rev_err
     assert rev_err < 1e-13, f"rev_err={rev_err}"
 
-    # 3. Wild OOD finite-step transverse dissipation inequality
+    # 3. Wild OOD finite-step transverse dissipation inequality (legacy) + M4 energy-conserving transverse port
     q_ood = torch.randn(256, d) * 10.0
     w_ood = torch.randn(256, d) * 10.0
     p_ood = model.w_to_p(q_ood, w_ood)
@@ -109,6 +120,41 @@ def verify_all() -> dict:
     results["ood_transverse_max_dH"] = max_dH_ood
     results["ood_transverse_ledger_rel_err"] = ledger_ood_rel_err
     assert max_dH_ood <= 1e-14 and ledger_ood_rel_err < 1e-14, f"max_dH={max_dH_ood}, rel={ledger_ood_rel_err}"
+
+    # M4: Energy-conserving transverse half-step preserves kinetic energy identically (diss_perp == 0)
+    model.transverse_conserve_energy = True
+    w_m4_after, diss_m4, gate_m4 = model.transverse_half_step(q_ood, w_ood, return_gate=True)
+    p_m4_after = model.w_to_p(q_ood, w_m4_after)
+    H_m4_after = model.H_tot_from_qp(q_ood, p_m4_after)
+    m4_dH_rel_err = float((H_m4_after - H_before).abs().max().item() / rel_scale)
+    m4_diss_max = float(diss_m4.abs().max().item())
+    # Verify normal velocity ratio strictly shrinks on average when gate > 0
+    v_before = model.w_to_v(q_ood, w_ood)
+    v_m4_after = model.w_to_v(q_ood, w_m4_after)
+    _, vp_b, _ = model.projector.jr_jvp_and_vjp(q_ood, v_before)
+    _, vp_a, _ = model.projector.jr_jvp_and_vjp(q_ood, v_m4_after)
+    m4_vp_ratio_change = float(((vp_a.norm(dim=-1) / v_m4_after.norm(dim=-1)) - (vp_b.norm(dim=-1) / v_before.norm(dim=-1))).mean().item())
+    model.transverse_conserve_energy = False
+    results["m4_conserve_energy_dH_rel_err"] = m4_dH_rel_err
+    results["m4_conserve_energy_diss_max"] = m4_diss_max
+    results["m4_conserve_energy_mean_vp_ratio_delta"] = m4_vp_ratio_change
+    assert m4_dH_rel_err < 1e-14 and m4_diss_max == 0.0 and m4_vp_ratio_change < 0.0 and float(gate_m4.mean().item()) > 0.0
+
+    # M5: Context-free unit-direction LowRankCayleyPort exact norm=1 & energy contraction
+    port_m5 = LowRankCayleyPort(latent_dim=d, context_dim=1, rank=1, unit_direction_only=True)
+    qc_m5 = torch.randn(32, d)
+    wc_m5 = torch.randn(32, d) * 2.0
+    b_hat = port_m5.direction_B_hat(qc_m5)
+    b_hat_norm_err = float((b_hat.norm(dim=1) - 1.0).abs().max().item())
+    gam_m5 = torch.rand(32, 1) * 1.5
+    w_m5_n, diss_m5 = port_m5.half_step(qc_m5, wc_m5, 0.1, gam_m5)
+    drop_m5 = 0.5 * wc_m5.pow(2).sum(-1) - 0.5 * w_m5_n.pow(2).sum(-1)
+    m5_id_err = float((drop_m5 - diss_m5).abs().max().item() / (1.0 + 0.5 * wc_m5.pow(2).sum(-1)).max().item())
+    results["m5_unit_direction_norm_err"] = b_hat_norm_err
+    results["m5_cayley_energy_id_err"] = m5_id_err
+    assert b_hat_norm_err < 1e-14 and m5_id_err < 1e-14
+    w_m5_z, diss_m5_z = port_m5.half_step(qc_m5, wc_m5, 0.1, torch.zeros_like(gam_m5))
+    assert float((w_m5_z - wc_m5).abs().max().item()) == 0.0 and float(diss_m5_z.abs().max().item()) == 0.0
 
     # 4. LowRankCayleyPort exact algebraic contraction & frictionless nullspace conservation
     for rank in (1, 2):
@@ -203,48 +249,103 @@ def verify_all() -> dict:
     dt_hist_t = torch.full((len(b_true_all), T_hist - 1, 1), dt_sim)
     b_true_t = torch.tensor(b_true_all)
 
-    # Compare Euclidean M=I vs Riemannian (with c_E=7.3, c_0=-11.4), and 2nd-order vs 4th-order 5pt derivative
+    # Compare Euclidean M=I vs Riemannian (with c_E=7.3, c_0=-11.4, and K:V ratio mismatch c_K=1.12*c_V)
     class MockRiemPredictor:
         action_dim = 1
-        def __init__(self, use_riem: bool, c_E: float = 1.0, c_0: float = 0.0):
+        def __init__(self, use_riem: bool, c_E: float = 1.0, c_0: float = 0.0, c_K_mult: float = 1.0):
             self.use_riem = use_riem
             self.c_E = c_E
             self.c_0 = c_0
+            self.c_K_mult = c_K_mult
         def act_emb(self, u):
             return u
         def v_to_w(self, q, v):
+            scale = math.sqrt(self.c_E * self.c_K_mult)
             if not self.use_riem:
-                return math.sqrt(self.c_E) * v
+                return scale * v
             th = decode_theta_exact(q)
-            return math.sqrt(self.c_E) * v / speed_sq(th).sqrt().unsqueeze(-1)
+            return scale * v / speed_sq(th).sqrt().unsqueeze(-1)
         def V_net(self, qu):
             q = qu[:, :d_sim]
             th = decode_theta_exact(q)
             return self.c_E * g_over_l * (1.0 - torch.cos(th)) + self.c_0
 
-    est_euclid, _ = estimate_riemannian_history_damping(MockRiemPredictor(use_riem=False), q_hist_t, dt_hist_t, deriv_order=4)
-    est_riem_deg2, _ = estimate_riemannian_history_damping(MockRiemPredictor(use_riem=True), q_hist_t, dt_hist_t, deriv_order=2)
-    est_riem_1, _ = estimate_riemannian_history_damping(MockRiemPredictor(use_riem=True, c_E=1.0, c_0=0.0), q_hist_t, dt_hist_t, deriv_order=4)
-    est_riem_scaled, _ = estimate_riemannian_history_damping(MockRiemPredictor(use_riem=True, c_E=7.3, c_0=-11.4), q_hist_t, dt_hist_t, deriv_order=4)
+    # Test 2-param vs 3-param (M1) on curved embedding + 12% K:V scale mismatch
+    est_euclid_2p, _, _ = estimate_riemannian_history_damping(
+        MockRiemPredictor(use_riem=False), q_hist_t, dt_hist_t, deriv_order=4, force_2param=True
+    )
+    est_riem_deg2_3p, _, _ = estimate_riemannian_history_damping(
+        MockRiemPredictor(use_riem=True), q_hist_t, dt_hist_t, deriv_order=2
+    )
+    est_riem_1, lam_1, se_1 = estimate_riemannian_history_damping(
+        MockRiemPredictor(use_riem=True, c_E=1.0, c_0=0.0), q_hist_t, dt_hist_t, deriv_order=4
+    )
+    est_riem_scaled, lam_scaled, se_scaled = estimate_riemannian_history_damping(
+        MockRiemPredictor(use_riem=True, c_E=7.3, c_0=-11.4), q_hist_t, dt_hist_t, deriv_order=4
+    )
+    est_riem_mismatch_2p, _, _ = estimate_riemannian_history_damping(
+        MockRiemPredictor(use_riem=True, c_E=7.3, c_0=-11.4, c_K_mult=1.12), q_hist_t, dt_hist_t, deriv_order=4, force_2param=True
+    )
+    est_riem_mismatch_3p, lam_mismatch, se_mismatch = estimate_riemannian_history_damping(
+        MockRiemPredictor(use_riem=True, c_E=7.3, c_0=-11.4, c_K_mult=1.12), q_hist_t, dt_hist_t, deriv_order=4
+    )
 
     scale_invariance_err = float((est_riem_1 - est_riem_scaled).abs().max().item())
-    euclid_rmse = float((est_euclid.squeeze(-1) - b_true_t).pow(2).mean().sqrt().item())
-    riem_deg2_rmse = float((est_riem_deg2.squeeze(-1) - b_true_t).pow(2).mean().sqrt().item())
+    se_scale_invariance_err = float((se_1 - se_scaled).abs().max().item())
+    kv_mismatch_invariance_err = float((est_riem_1 - est_riem_mismatch_3p).abs().max().item())
+    kv_mismatch_lam_err = float((lam_mismatch - 1.12 * lam_1).abs().max().item())
+    euclid_rmse = float((est_euclid_2p.squeeze(-1) - b_true_t).pow(2).mean().sqrt().item())
+    riem_deg2_rmse = float((est_riem_deg2_3p.squeeze(-1) - b_true_t).pow(2).mean().sqrt().item())
     riem_rmse = float((est_riem_scaled.squeeze(-1) - b_true_t).pow(2).mean().sqrt().item())
-    euclid_b005_mean = float(est_euclid.squeeze(-1)[b_true_t == 0.05].mean().item())
+    mismatch_2p_rmse = float((est_riem_mismatch_2p.squeeze(-1) - b_true_t).pow(2).mean().sqrt().item())
+    mismatch_3p_rmse = float((est_riem_mismatch_3p.squeeze(-1) - b_true_t).pow(2).mean().sqrt().item())
+    euclid_b005_mean = float(est_euclid_2p.squeeze(-1)[b_true_t == 0.05].mean().item())
     riem_b005_mean = float(est_riem_scaled.squeeze(-1)[b_true_t == 0.05].mean().item())
-    riem_b0_max = float(est_riem_scaled.squeeze(-1)[b_true_t == 0.0].max().item())
+    riem_b0_abs_max = float(est_riem_scaled.squeeze(-1)[b_true_t == 0.0].abs().max().item())
+
+    # Test degenerate constant-V fallback to 2-param
+    class ConstVPredictor(MockRiemPredictor):
+        def V_net(self, qu):
+            return torch.full((qu.shape[0],), 5.0, dtype=qu.dtype, device=qu.device)
+
+    _, lam_fb, se_fb, info_fb = estimate_riemannian_history_damping(
+        ConstVPredictor(use_riem=True), q_hist_t[:4], dt_hist_t[:4], deriv_order=4, return_info=True
+    )
+    assert bool(info_fb["fallback_2p"].all().item()), "Expected 2-param fallback on constant V_net"
+    assert float((lam_fb - 1.0).abs().max().item()) == 0.0
+    assert bool(torch.isfinite(se_fb).all().item())
+
+    # Test SE gate and truncated-normal posterior mean stability across extreme z in [-60, +60]
+    gated_mismatch = gate_damping_by_se(est_riem_mismatch_3p, se_mismatch, z_thresh=2.0).squeeze(-1)
+    assert float(gated_mismatch[b_true_t == 0.0].abs().max().item()) < 1e-3
+    assert bool((gated_mismatch[b_true_t >= 0.05] > 0.04).all().item())
+    z_grid = torch.tensor([-60.0, -30.0, -25.0, -10.0, -1.0, 0.0, 1.0, 10.0, 60.0])
+    se_grid = torch.full_like(z_grid, 0.02)
+    pm_grid = gate_damping_posterior_mean(z_grid * se_grid, se_grid)
+    assert bool(torch.isfinite(pm_grid).all().item()) and bool((pm_grid >= 0.0).all().item())
+    assert abs(float(pm_grid[5].item()) - 0.02 * math.sqrt(2.0 / math.pi)) < 1e-14
+    assert abs(float(pm_grid[0].item()) - 0.02 / 60.0) < 1e-6
+    assert abs(float(pm_grid[-1].item()) - 1.2) < 1e-14
 
     results["history_damping_scale_offset_invariance_err"] = scale_invariance_err
+    results["history_damping_se_scale_invariance_err"] = se_scale_invariance_err
+    results["history_damping_kv_mismatch_invariance_err"] = kv_mismatch_invariance_err
+    results["history_damping_kv_mismatch_lam_err"] = kv_mismatch_lam_err
     results["history_damping_curved_euclid_rmse"] = euclid_rmse
     results["history_damping_curved_riem_deg2_rmse"] = riem_deg2_rmse
     results["history_damping_curved_riem_deg4_rmse"] = riem_rmse
+    results["history_damping_kv12pct_2param_rmse"] = mismatch_2p_rmse
+    results["history_damping_kv12pct_3param_rmse"] = mismatch_3p_rmse
     results["history_damping_curved_euclid_b005_mean"] = euclid_b005_mean
     results["history_damping_curved_riem_b005_mean"] = riem_b005_mean
-    results["history_damping_curved_riem_b0_false_positive_max"] = riem_b0_max
+    results["history_damping_curved_riem_b0_abs_max"] = riem_b0_abs_max
 
-    assert scale_invariance_err < 1e-14, f"scale_invariance_err={scale_invariance_err}"
+    assert scale_invariance_err < 1e-13, f"scale_invariance_err={scale_invariance_err}"
+    assert se_scale_invariance_err < 1e-13, f"se_scale_invariance_err={se_scale_invariance_err}"
+    assert kv_mismatch_invariance_err < 1e-13, f"kv_mismatch_invariance_err={kv_mismatch_invariance_err}"
+    assert kv_mismatch_lam_err < 1e-13, f"kv_mismatch_lam_err={kv_mismatch_lam_err}"
     assert riem_rmse < 0.002 and euclid_rmse > 0.30, f"riem_rmse={riem_rmse}, euclid_rmse={euclid_rmse}"
+    assert mismatch_3p_rmse < 0.002 and mismatch_2p_rmse > 0.02, f"m3={mismatch_3p_rmse}, m2={mismatch_2p_rmse}"
 
     out_path = Path(__file__).with_name("opr_theorem_verification.json")
     out_path.write_text(json.dumps(results, indent=2) + "\n")

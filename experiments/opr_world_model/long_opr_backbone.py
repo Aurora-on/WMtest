@@ -44,6 +44,7 @@ from opr_models import (  # noqa: E402
     OPRPredictor,
     centered_velocity_5pt,
     estimate_riemannian_history_damping,
+    gate_damping_by_se,
 )
 from server_dpbench_suite import (  # noqa: E402
     SEEN_H5,
@@ -161,14 +162,33 @@ class OfficialConvOPR32D(nn.Module):
         p0 = p_causal_last(z_history[:, -4:], 1.0) + corr
         return z_history[:, -1], p0
 
-    def estimate_gamma_frame(self, z_history: torch.Tensor, deriv_order: int = 4) -> torch.Tensor:
-        """Return frame-clock damping rate gamma_frame = 0.1 * gamma_sec >= 0."""
-        B = z_history.shape[0]
+    def estimate_damping_ledger(
+        self,
+        z_history: torch.Tensor,
+        deriv_order: int = 4,
+        cond_max: float = 30.0,
+        force_2param: bool = False,
+        return_info: bool = False,
+    ):
+        """Return M1 3-parameter ledger (gamma_frame_raw, lam, gamma_se[, info]).
+        NOTE: gamma_frame_raw is unclamped; clamp to >= 0 only at the dissipation port.
+        """
+        B, T = z_history.shape[:2]
         qn_hist = z_history / self.coord_scale
-        dt_ones = z_history.new_ones((B, HISTORY - 1, 1))
-        gam_frame, _ = estimate_riemannian_history_damping(
-            self.opr, qn_hist, dt_ones, deriv_order=deriv_order
+        dt_ones = z_history.new_ones((B, T - 1, 1))
+        return estimate_riemannian_history_damping(
+            self.opr,
+            qn_hist,
+            dt_ones,
+            deriv_order=deriv_order,
+            cond_max=cond_max,
+            force_2param=force_2param,
+            return_info=return_info,
         )
+
+    def estimate_gamma_frame(self, z_history: torch.Tensor, deriv_order: int = 4) -> torch.Tensor:
+        """Return unclamped frame-clock damping rate gamma_frame = 0.1 * gamma_sec."""
+        gam_frame, _, _ = self.estimate_damping_ledger(z_history, deriv_order=deriv_order)
         return gam_frame
 
     def rollout_from_qp(
@@ -371,7 +391,8 @@ def evaluate_four_cohorts(
         q0, p0 = model.initial_qp(zh)
         if use_damping and model.opr.damping_mode == "scalar_exp":
             gam_frame = model.estimate_gamma_frame(zh, deriv_order=4)
-            gam_eff = F.relu(model.opr.gamma_scale * gam_frame + model.opr.gamma_bias) if calibrated else gam_frame
+            gam_port = gam_frame.clamp_min(0.0)
+            gam_eff = F.relu(model.opr.gamma_scale * gam_port + model.opr.gamma_bias) if calibrated else gam_port
             gam_sec_np = (gam_eff / DT_SEC).squeeze(-1).cpu().numpy()
         else:
             gam_frame = q0.new_zeros((N, 1))

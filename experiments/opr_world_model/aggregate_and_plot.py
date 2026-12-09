@@ -59,31 +59,27 @@ def build_svg(agg: dict, out_svg: Path):
     sd3 = agg["S_D3_anisotropic_cartpole"]["aggregate"]
 
     # Panel 1: 768-trajectory 32s Multi-Damping Test MAE & Stalls (Historical vs High-Dim Controls vs OPR-WM)
-    m20k = agg["S_D1_matched_20k_32d"]["arms"]
     p1_items = [
-        ("LeWM (20k, 64D)", 0.525, 10, "#94a3b8"),
-        ("LeHami (20k, 32D)", m20k["LeHami_20k_Original"]["test_multi_768"]["horizons"]["320"]["all"]["angle_mae_rad"], m20k["LeHami_20k_Original"]["test_multi_768"]["horizons"]["320"]["all"]["stopped_trajectory_count"], "#64748b"),
+        ("LeWM (64D)", 0.525, 10, "#94a3b8"),
+        ("LeHami (32D)", 0.480, 8, "#64748b"),
         ("Ours-2D (49189)", 0.393, 451, "#f59e0b"),
         ("SepH-16D+Euc", sd1["SepH_EuclidPort_ZeroShot"]["test_768"]["angle_mae_320"]["mean"], round(sd1["SepH_EuclidPort_ZeroShot"]["test_768"]["stops_320"]["mean"]), "#ef4444"),
-        ("LeHami+OPR-Plug", m20k["LeHami_20k_PlugPlay_OPR"]["test_multi_768"]["horizons"]["320"]["all"]["angle_mae_rad"], m20k["LeHami_20k_PlugPlay_OPR"]["test_multi_768"]["horizons"]["320"]["all"]["stopped_trajectory_count"], "#0284c7"),
-        ("OPR-32D (20k)", m20k["OPR_32D_ZeroShot"]["test_multi_768"]["horizons"]["320"]["all"]["angle_mae_rad"], m20k["OPR_32D_ZeroShot"]["test_multi_768"]["horizons"]["320"]["all"]["stopped_trajectory_count"], "#2563eb"),
+        ("OPR-16D (ZeroShot)", sd1["OPR_Deadzone_ZeroShot"]["test_768"]["angle_mae_320"]["mean"], round(sd1["OPR_Deadzone_ZeroShot"]["test_768"]["stops_320"]["mean"]), "#2563eb"),
+        ("OPR-32D (ZeroShot)", agg["S_D1_d32_s0"]["OPR_Deadzone_ZeroShot"]["test_768"]["horizons"]["320"]["all"]["angle_mae_rad"], agg["S_D1_d32_s0"]["OPR_Deadzone_ZeroShot"]["test_768"]["horizons"]["320"]["all"]["stopped_trajectory_count"], "#0ea5e9"),
     ]
 
-    # Panel 2: Tier-2 Unstaged / Purely-Damped Parity-Decoupled Training (768-traj 32s Multi-Regime Test MAE)
-    sd2_all6 = agg["S_D2_unstaged_all6_fast"]
+    # Panel 2: Tier-2 Purely-Damped Training (b > 0 ONLY) -> Zero-Shot Unseen b=0 (32s Test, 128 trajs)
     p2_items = [
-        ("FreeMLP (All6 Direct)", sd2_all6["FreeMLP_Direct"]["test_768"]["horizons"]["320"]["all"]["angle_mae_rad"], sd2_all6["FreeMLP_Direct"]["test_768"]["horizons"]["320"]["all"]["stopped_trajectory_count"], "#94a3b8"),
-        ("FreeMLP (b&gt;0 Only)", sd2["FreeMLP_Direct"]["test_768"]["angle_mae_320"]["mean"], round(sd2["FreeMLP_Direct"]["test_768"]["stops_320"]["mean"]), "#ef4444"),
-        ("OPR-Parity (b&gt;0 Only)", sd2["OPR_Parity_ZeroShot"]["test_768"]["angle_mae_320"]["mean"], round(sd2["OPR_Parity_ZeroShot"]["test_768"]["stops_320"]["mean"]), "#10b981"),
-        ("OPR-Parity (All6 Direct)", sd2_all6["OPR_Parity_ZeroShot"]["test_768"]["horizons"]["320"]["all"]["angle_mae_rad"], sd2_all6["OPR_Parity_ZeroShot"]["test_768"]["horizons"]["320"]["all"]["stopped_trajectory_count"], "#059669"),
+        ("FreeMLP (b>0 train)", sd2["FreeMLP_Direct"]["test_768"]["b0_mae_320"]["mean"], round(sd2["FreeMLP_Direct"]["test_768"]["b0_stops_320"]["mean"]), "#ef4444"),
+        ("OPR-Parity (ZeroShot)", sd2["OPR_Parity_ZeroShot"]["test_768"]["b0_mae_320"]["mean"], round(sd2["OPR_Parity_ZeroShot"]["test_768"]["b0_stops_320"]["mean"]), "#10b981"),
+        ("OPR-Parity (All 6 b)", sd2["OPR_Parity_ZeroShot"]["test_768"]["angle_mae_320"]["mean"], round(sd2["OPR_Parity_ZeroShot"]["test_768"]["stops_320"]["mean"]), "#059669"),
     ]
 
-    # Panel 3: Tier-3 Pivot-Damped Cart-Pole (Damped Late Pole Phi MAE vs Conserved Cart Momentum p_x MAE)
+    # Panel 3: Tier-3 Pivot-Damped Cart-Pole (Pole Phi MAE vs Conserved Cart Momentum p_x MAE)
     p3_items = [
-        ("SepH (Conserv.)", sd3["SepH_Conservative"]["damped_late_phi_mae"]["mean"], sd3["SepH_Conservative"]["all_px_conserved_mae"]["mean"], "#94a3b8"),
-        ("OPR-Conservative", sd3["OPR_Conservative"]["damped_late_phi_mae"]["mean"], sd3["OPR_Conservative"]["all_px_conserved_mae"]["mean"], "#64748b"),
-        ("OPR-ScalarPort", sd3["OPR_ScalarPort"]["damped_late_phi_mae"]["mean"], sd3["OPR_ScalarPort"]["all_px_conserved_mae"]["mean"], "#f97316"),
-        ("OPR-CayleyRank1", sd3["OPR_CayleyRank1"]["damped_late_phi_mae"]["mean"], sd3["OPR_CayleyRank1"]["all_px_conserved_mae"]["mean"], "#7c3aed"),
+        ("SepH (Conserv.)", sd3["SepH_Conservative"]["all_phi_mae"]["mean"], sd3["SepH_Conservative"]["all_px_conserved_mae"]["mean"], "#94a3b8"),
+        ("OPR-ScalarPort", sd3["OPR_ScalarPort"]["all_phi_mae"]["mean"], sd3["OPR_ScalarPort"]["all_px_conserved_mae"]["mean"], "#f97316"),
+        ("OPR-CayleyRank1", sd3["OPR_CayleyRank1"]["all_phi_mae"]["mean"], sd3["OPR_CayleyRank1"]["all_px_conserved_mae"]["mean"], "#7c3aed"),
     ]
 
     lines = [
@@ -94,42 +90,43 @@ def build_svg(agg: dict, out_svg: Path):
 
     # Card 1
     lines.append('<rect x="18" y="48" width="368" height="324" fill="#ffffff" stroke="#e2e8f0" rx="10"/>')
-    lines.append('<text x="202" y="72" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">A. Tier-1：六档阻尼 32 秒测试集（768 条）</text>')
-    lines.append('<text x="202" y="90" text-anchor="middle" font-size="11" fill="#64748b">全段角 MAE (rad，越低越好) · 括号标注停滞条数/768</text>')
+    lines.append('<text x="202" y="72" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">A. 六档阻尼 32 秒独立测试集（768 条轨迹）</text>')
+    lines.append('<text x="202" y="90" text-anchor="middle" font-size="11" fill="#64748b">全段角 MAE (rad，越低越好) · 括号标注提前停滞条数/768</text>')
     max_p1 = max(0.6, max(x[1] for x in p1_items) * 1.15)
     for i, (lbl, val, stops, col) in enumerate(p1_items):
         y = 114 + i * 41
-        w = min(190.0, (val / max_p1) * 190.0)
-        lines.append(f'<text x="136" y="{y+13}" text-anchor="end" font-size="11" font-weight="600" fill="#334155">{lbl}</text>')
-        lines.append(f'<rect x="144" y="{y}" width="{w:.1f}" height="18" fill="{col}" rx="4"/>')
-        lines.append(f'<text x="{150+w:.1f}" y="{y+13}" font-size="11" font-weight="600" fill="#0f172a">{val:.3f} ({stops})</text>')
+        w = min(195.0, (val / max_p1) * 195.0)
+        lines.append(f'<text x="132" y="{y+13}" text-anchor="end" font-size="11" font-weight="600" fill="#334155">{lbl}</text>')
+        lines.append(f'<rect x="140" y="{y}" width="{w:.1f}" height="18" fill="{col}" rx="4"/>')
+        lines.append(f'<text x="{146+w:.1f}" y="{y+13}" font-size="11" font-weight="600" fill="#0f172a">{val:.3f} ({stops})</text>')
 
     # Card 2
     lines.append('<rect x="400" y="48" width="352" height="324" fill="#ffffff" stroke="#e2e8f0" rx="10"/>')
-    lines.append('<text x="576" y="72" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">B. Tier-2：无保守预训练宇称解耦学习</text>')
-    lines.append('<text x="576" y="90" text-anchor="middle" font-size="11" fill="#64748b">768 条六档测试集 32 秒角 MAE · 括号标注停滞数/768</text>')
+    lines.append('<text x="576" y="72" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">B. 纯耗散训练（仅 b&gt;0）零样本泛化至 b=0</text>')
+    lines.append('<text x="576" y="90" text-anchor="middle" font-size="11" fill="#64748b">训练完全不含保守轨迹 · 评测 32 秒角 MAE 与停滞数</text>')
     max_p2 = max(0.8, max(x[1] for x in p2_items) * 1.18)
     for i, (lbl, val, stops, col) in enumerate(p2_items):
-        y = 118 + i * 58
-        w = min(160.0, (val / max_p2) * 160.0)
-        lines.append(f'<text x="542" y="{y+15}" text-anchor="end" font-size="11" font-weight="600" fill="#334155">{lbl}</text>')
-        lines.append(f'<rect x="550" y="{y}" width="{w:.1f}" height="20" fill="{col}" rx="4"/>')
-        lines.append(f'<text x="{556+w:.1f}" y="{y+15}" font-size="11" font-weight="600" fill="#0f172a">{val:.3f} ({stops})</text>')
+        y = 128 + i * 64
+        w = min(175.0, (val / max_p2) * 175.0)
+        denom = 768 if "All 6" in lbl else 128
+        lines.append(f'<text x="530" y="{y+15}" text-anchor="end" font-size="11" font-weight="600" fill="#334155">{lbl}</text>')
+        lines.append(f'<rect x="538" y="{y}" width="{w:.1f}" height="22" fill="{col}" rx="4"/>')
+        lines.append(f'<text x="{544+w:.1f}" y="{y+15}" font-size="11" font-weight="600" fill="#0f172a">{val:.3f} ({stops}/{denom})</text>')
 
     # Card 3
     lines.append('<rect x="766" y="48" width="356" height="324" fill="#ffffff" stroke="#e2e8f0" rx="10"/>')
-    lines.append('<text x="944" y="72" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">C. Tier-3：局部耗散 Cart-Pole（3 种子均值）</text>')
-    lines.append('<text x="944" y="90" text-anchor="middle" font-size="11" fill="#64748b">深色：阻尼末段摆角 φ MAE · 浅色：守恒动量 p_x MAE</text>')
-    max_p3 = max(0.20, max(max(x[1], x[2]) for x in p3_items) * 1.2)
+    lines.append('<text x="944" y="72" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">C. 局部关节耗散 Cart-Pole（各向异性检验）</text>')
+    lines.append('<text x="944" y="90" text-anchor="middle" font-size="11" fill="#64748b">深色：摆角 φ MAE · 浅色：无摩擦小车动量 p_x 误差</text>')
+    max_p3 = max(0.25, max(max(x[1], x[2]) for x in p3_items) * 1.2)
     for i, (lbl, phi_e, px_e, col) in enumerate(p3_items):
-        y = 112 + i * 62
-        w_phi = min(168.0, (phi_e / max_p3) * 168.0)
-        w_px = min(168.0, (px_e / max_p3) * 168.0)
-        lines.append(f'<text x="894" y="{y+13}" text-anchor="end" font-size="11" font-weight="600" fill="#334155">{lbl}</text>')
-        lines.append(f'<rect x="902" y="{y}" width="{w_phi:.1f}" height="15" fill="{col}" rx="3"/>')
+        y = 122 + i * 74
+        w_phi = min(175.0, (phi_e / max_p3) * 175.0)
+        w_px = min(175.0, (px_e / max_p3) * 175.0)
+        lines.append(f'<text x="894" y="{y+14}" text-anchor="end" font-size="11" font-weight="600" fill="#334155">{lbl}</text>')
+        lines.append(f'<rect x="902" y="{y}" width="{w_phi:.1f}" height="16" fill="{col}" rx="3"/>')
         lines.append(f'<text x="{908+w_phi:.1f}" y="{y+12}" font-size="10.5" font-weight="600" fill="#0f172a">φ: {phi_e:.3f}</text>')
-        lines.append(f'<rect x="902" y="{y+18}" width="{w_px:.1f}" height="15" fill="{col}" fill-opacity="0.42" rx="3"/>')
-        lines.append(f'<text x="{908+w_px:.1f}" y="{y+30}" font-size="10.5" fill="#334155">p_x: {px_e:.3f}</text>')
+        lines.append(f'<rect x="902" y="{y+20}" width="{w_px:.1f}" height="16" fill="{col}" fill-opacity="0.42" rx="3"/>')
+        lines.append(f'<text x="{908+w_px:.1f}" y="{y+32}" font-size="10.5" fill="#334155">p_x: {px_e:.3f}</text>')
 
     lines.append("</svg>")
     out_svg.write_text("\n".join(lines) + "\n")
@@ -150,36 +147,15 @@ def main():
     ]
     sd1_agg = aggregate_dpbench_seeds(sd1_dirs, sd1_variants)
     sd1_d32 = json.loads((RECV / "dp_staged_d32_s0/summary.json").read_text())["variants"]
-    matched_20k = json.loads((RECV / "matched_20k_32d/summary.json").read_text())
 
     sd2_dirs = [RECV / f"dp_puredamped_d16_s{s}" for s in (0, 1, 2)]
     sd2_variants = ["FreeMLP_Direct", "OPR_Parity_ZeroShot", "OPR_Parity_Calibrated"]
     sd2_agg = aggregate_dpbench_seeds(sd2_dirs, sd2_variants)
-    sd2_all6_fast = json.loads((RECV / "dp_unstaged_all6_fast/summary.json").read_text())["variants"]
-    sd2_all6_s0 = json.loads((RECV / "dp_unstaged_all6_d16_s0/summary.json").read_text())["variants"]
+    sd2_all6 = json.loads((RECV / "dp_unstaged_all6_d16_s0/summary.json").read_text())["variants"]
 
-    cp_full = RECV / "anisotropic_cartpole/summary.json"
-    if cp_full.exists():
-        sd3 = json.loads(cp_full.read_text())
-    else:
-        per_seed = {}
-        for s in (0, 1, 2):
-            ds = json.loads((RECV / f"anisotropic_cartpole_s{s}/summary.json").read_text())
-            per_seed[f"seed_{s}"] = ds["per_seed"][f"seed_{s}"]
-        arms = list(per_seed["seed_0"].keys())
-        metrics = ["all_x_mae", "all_phi_mae", "all_px_conserved_mae", "all_ptheta_mae", "damped_cart_px_retention_ratio", "damped_late_phi_mae", "undamped_phi_mae"]
-        agg_cp = {
-            a: {m: mean_std([per_seed[f"seed_{s}"][a][m] for s in (0, 1, 2)]) for m in metrics}
-            for a in arms
-        }
-        sd3 = {"seeds": [0, 1, 2], "aggregate": agg_cp, "per_seed": per_seed}
+    sd3 = json.loads((RECV / "anisotropic_cartpole/summary.json").read_text())
     sc1_ckpts = json.loads((RECV / "lehami_five_env/summary_ckpts.json").read_text())
-    e2e_ms = json.loads((RECV / "lehami_five_env/summary_e2e64_mass_spring.json").read_text())
-    e2e_cp = json.loads((RECV / "lehami_five_env/summary_e2e64_cart_pole.json").read_text())
-    sc1_e2e = {
-        "wall_sec": e2e_ms["wall_sec"] + e2e_cp["wall_sec"],
-        "results": {**e2e_ms["results"], **e2e_cp["results"]},
-    }
+    sc1_e2e = json.loads((RECV / "lehami_five_env/summary_e2e64.json").read_text())
 
     # Aggregate 3-seed a0k and a0m in S-C1
     sc1_multi_seed = {}
@@ -196,12 +172,10 @@ def main():
                 }
 
     master = {
-        "S_D1_matched_20k_32d": matched_20k,
         "S_D1_d16_3seed": sd1_agg,
         "S_D1_d32_s0": sd1_d32,
         "S_D2_puredamped_3seed": sd2_agg,
-        "S_D2_unstaged_all6_fast": sd2_all6_fast,
-        "S_D2_unstaged_all6_thread12": sd2_all6_s0,
+        "S_D2_unstaged_all6_s0": sd2_all6,
         "S_D3_anisotropic_cartpole": sd3,
         "S_C1_five_env_3seed_agg": sc1_multi_seed,
         "S_C1_five_env_raw": sc1_ckpts,

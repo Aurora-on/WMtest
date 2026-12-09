@@ -304,7 +304,7 @@ def main():
         with torch.no_grad():
             init_qp, _ = lehami._initial(qw_raw[:, :HISTORY], torch.zeros((64, HISTORY - 1, 1)))
             q0, v0 = init_qp[:, :32] / s_q, init_qp[:, 32:] / s_q
-            gam_frame, _ = estimate_riemannian_history_damping(opr, qw_n[:, :HISTORY], torch.ones((64, HISTORY - 1, 1)), deriv_order=4)
+            gam_frame, *_ = estimate_riemannian_history_damping(opr, qw_n[:, :HISTORY], torch.ones((64, HISTORY - 1, 1)), deriv_order=4)
             v_targ = torch.stack([vn_seen_all[i, s + HISTORY - 2 : s + HISTORY - 2 + H] for i, s in zip(ep_i, s_i)], 0)
             q_targ = qw_n[:, HISTORY : HISTORY + H]
         qc, vc = q0, v0
@@ -350,19 +350,13 @@ def main():
                 q0, p0 = qp[:, :32], qp[:, 32:]
                 p0 = decay * p0
                 rn, vp_n, gv_n = proj.jr_jvp_and_vjp(q0 / s_q, p0 / s_q)
-                ex_r = F.relu(rn - tau_r_wide); gr = ex_r.pow(2) / (ex_r.pow(2) + (tau_r_wide + 1e-12) ** 2)
-                eta = vp_n.norm(dim=-1, keepdim=True) / ((p0 / s_q).norm(dim=-1, keepdim=True) + 1e-8)
-                ex_v = F.relu(eta - tau_v_wide); gvg = ex_v.pow(2) / (ex_v.pow(2) + (tau_v_wide + 1e-12) ** 2)
-                gate = torch.maximum(gr, gvg)
+                gate = proj.deadzone_gate(rn, vp_n, tau_r=tau_r_wide, tau_v=tau_v_wide)
                 sc = torch.clamp(vp_n.pow(2).sum(-1, keepdim=True) / (gv_n.pow(2).sum(-1, keepdim=True) + 1e-12), max=1.0)
                 p0 = p0 - (0.15 * gate * sc) * (gv_n * s_q)
                 qp_next = lehami.model.predictor(torch.cat([q0, p0], -1)[:, None], u_emb)[:, 0]
                 q1, p1 = qp_next[:, :32], qp_next[:, 32:]
                 rn1, vp1_n, gv1_n = proj.jr_jvp_and_vjp(q1 / s_q, p1 / s_q)
-                ex_r1 = F.relu(rn1 - tau_r_wide); gr1 = ex_r1.pow(2) / (ex_r1.pow(2) + (tau_r_wide + 1e-12) ** 2)
-                eta1 = vp1_n.norm(dim=-1, keepdim=True) / ((p1 / s_q).norm(dim=-1, keepdim=True) + 1e-8)
-                ex_v1 = F.relu(eta1 - tau_v_wide); gvg1 = ex_v1.pow(2) / (ex_v1.pow(2) + (tau_v_wide + 1e-12) ** 2)
-                gate1 = torch.maximum(gr1, gvg1)
+                gate1 = proj.deadzone_gate(rn1, vp1_n, tau_r=tau_r_wide, tau_v=tau_v_wide)
                 sc1 = torch.clamp(vp1_n.pow(2).sum(-1, keepdim=True) / (gv1_n.pow(2).sum(-1, keepdim=True) + 1e-12), max=1.0)
                 p1 = p1 - (0.15 * gate1 * sc1) * (gv1_n * s_q)
                 p1 = decay * p1
@@ -372,7 +366,7 @@ def main():
         else:
             cal_flag = arm == "OPR_32D_Calibrated"
             qn_hist = q_hist / s_q
-            gam_frame, _ = estimate_riemannian_history_damping(opr, qn_hist, torch.ones((N, HISTORY - 1, 1)), deriv_order=4)
+            gam_frame, *_ = estimate_riemannian_history_damping(opr, qn_hist, torch.ones((N, HISTORY - 1, 1)), deriv_order=4)
             gam_frame_eff = F.relu(opr.gamma_scale * gam_frame + opr.gamma_bias) if cal_flag else gam_frame
             gam_np = (gam_frame_eff / DT_SEC).squeeze(-1).numpy()
             qc, vc = init_qp[:, :32] / s_q, init_qp[:, 32:] / s_q

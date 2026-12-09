@@ -286,12 +286,7 @@ def run_ckpt_benchmark(device: torch.device) -> dict:
                 if use_plugplay:
                     r_norm, vp, gv = proj.jr_jvp_and_vjp(q0, p0)
                     if use_deadzone:
-                        ex_r = F.relu(r_norm - tau_r_cal)
-                        gr = ex_r.pow(2) / (ex_r.pow(2) + (tau_r_cal + 1e-12) ** 2)
-                        eta = vp.norm(dim=-1, keepdim=True) / (p0.norm(dim=-1, keepdim=True) + 1e-8)
-                        ex_v = F.relu(eta - tau_v_cal)
-                        gv_gate = ex_v.pow(2) / (ex_v.pow(2) + (tau_v_cal + 1e-12) ** 2)
-                        gate = torch.maximum(gr, gv_gate)
+                        gate = proj.deadzone_gate(r_norm, vp, tau_r=tau_r_cal, tau_v=tau_v_cal)
                     else:
                         gate = torch.ones_like(r_norm)
                     sc = torch.clamp(vp.pow(2).sum(-1, keepdim=True) / (gv.pow(2).sum(-1, keepdim=True) + 1e-12), max=1.0)
@@ -315,12 +310,7 @@ def run_ckpt_benchmark(device: torch.device) -> dict:
                     p1 = p1 - 0.5 * off_h * dt_r * grad_perp1
                     r_norm1, vp1, gv1 = proj.jr_jvp_and_vjp(q1, p1)
                     if use_deadzone:
-                        ex_r1 = F.relu(r_norm1 - tau_r_cal)
-                        gr1 = ex_r1.pow(2) / (ex_r1.pow(2) + (tau_r_cal + 1e-12) ** 2)
-                        eta1 = vp1.norm(dim=-1, keepdim=True) / (p1.norm(dim=-1, keepdim=True) + 1e-8)
-                        ex_v1 = F.relu(eta1 - tau_v_cal)
-                        gv_gate1 = ex_v1.pow(2) / (ex_v1.pow(2) + (tau_v_cal + 1e-12) ** 2)
-                        gate1 = torch.maximum(gr1, gv_gate1)
+                        gate1 = proj.deadzone_gate(r_norm1, vp1, tau_r=tau_r_cal, tau_v=tau_v_cal)
                     else:
                         gate1 = torch.ones_like(r_norm1)
                     sc1 = torch.clamp(vp1.pow(2).sum(-1, keepdim=True) / (gv1.pow(2).sum(-1, keepdim=True) + 1e-12), max=1.0)

@@ -561,6 +561,13 @@ def main():
         readout_s1 = fit_readout_from_sampler(model_s1, und_tr, device)
 
         z_und_final = encode_split_pixels(model_final, und_tr.pixels, device)
+        if model_final.opr.projector is not None:
+            qn_cal = (z_und_final / model_final.coord_scale).to(device)
+            dt_ones = torch.ones((len(qn_cal), qn_cal.shape[1] - 1, 1), device=device)
+            vn_cal = centered_velocity_5pt(qn_cal, dt_ones, order=4).reshape(-1, model_final.latent_dim)
+            qf_cal = qn_cal[:, 2:-2, :].reshape(-1, model_final.latent_dim)
+            sub_cal = np.random.default_rng(seed + 701).choice(len(qf_cal), size=min(16000, len(qf_cal)), replace=False)
+            model_final.opr.projector.calibrate_deadzone(qf_cal[sub_cal], vn_cal[sub_cal], r_quantile=0.99, v_quantile=0.99, safety_mult=1.25)
         encoded_final = {
             cname: encode_split_pixels(model_final, cohorts[cname].pixels[:, :HISTORY], device)
             for cname in ("test_a_128", "test_single_128", "test_multi_768")

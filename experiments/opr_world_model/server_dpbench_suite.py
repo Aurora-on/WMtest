@@ -438,9 +438,10 @@ def calibrate_2scalar_port(
         with torch.no_grad():
             q_hist = qw[:, :HISTORY]
             q0, v0, _ = initializer(q_hist, acw[:, : HISTORY - 1], dtw[:, : HISTORY - 1])
-            gam_hat, _ = estimate_riemannian_history_damping(
+            gam_hat, *_ = estimate_riemannian_history_damping(
                 predictor, q_hist, dtw[:, : HISTORY - 1], deriv_order=deriv_order
             )
+            gam_hat = gam_hat.clamp_min(0.0)
             v_cent = centered_velocity_5pt(qw, dtw, order=2)
             v_targ = v_cent[:, HISTORY - 2 :]
             q_targ = qw[:, HISTORY : HISTORY + horizon]
@@ -663,7 +664,8 @@ def train_parity_dissipative_direct(
         gam_net = hist_gamma_head(h_feat)
 
         if step > 800:
-            gam_riem, _ = estimate_riemannian_history_damping(predictor, q_hist.detach(), dt_t[:, : HISTORY - 1], deriv_order=4)
+            gam_riem, *_ = estimate_riemannian_history_damping(predictor, q_hist.detach(), dt_t[:, : HISTORY - 1], deriv_order=4)
+            gam_riem = gam_riem.clamp_min(0.0)
             alpha_blend = min(1.0, (step - 800) / 800.0)
             gam_used = (1.0 - alpha_blend) * gam_net + alpha_blend * gam_riem
             loss_gam_cons = (gam_net - gam_riem).pow(2).mean()
@@ -744,7 +746,8 @@ def train_parity_dissipative_direct(
         q_hist = qw[:, :HISTORY]
         q0, v0, corr = initializer(q_hist, acw[:, : HISTORY - 1], dtw[:, : HISTORY - 1])
         with torch.no_grad():
-            gam_riem, _ = estimate_riemannian_history_damping(predictor, q_hist.detach(), dtw[:, : HISTORY - 1], deriv_order=4)
+            gam_riem, *_ = estimate_riemannian_history_damping(predictor, q_hist.detach(), dtw[:, : HISTORY - 1], deriv_order=4)
+            gam_riem = gam_riem.clamp_min(0.0)
         v_cent = centered_velocity_5pt(qw, dtw, order=2)
         v_targ = v_cent[:, HISTORY - 2 :]
         q_targ = qw[:, HISTORY : HISTORY + horizon]
@@ -941,9 +944,10 @@ def evaluate_long_cohort(
                     ctx = q0.new_zeros((B, 1))
                     calibrated = False
                 else:
-                    gam_hat, _ = estimate_riemannian_history_damping(
+                    gam_hat, *_ = estimate_riemannian_history_damping(
                         model_obj, q_hist, dt_t[:, : HISTORY - 1], deriv_order=deriv_order
                     )
+                    gam_hat = gam_hat.clamp_min(0.0)
                     if variant == "calibrated":
                         gam_eff = F.relu(model_obj.gamma_scale * gam_hat + model_obj.gamma_bias)
                         ctx = gam_hat
