@@ -1,135 +1,55 @@
-# 正交端口黎曼世界模型（`OPR-WM`）：双支柱几何架构、核心公式推导与全量三种子实验报告
+# 正交端口黎曼世界模型（`OPR-WM`）：构造说明、数学核对与边界
 
-- 实验索引与机器可读数据入口：[`README.md`](README.md) · 核心模型源码：[`opr_models.py`](opr_models.py) · 双精度数学性质单元测试：[`test_opr_properties.py`](test_opr_properties.py)
+- 实验结果与数据索引：[`README.md`](README.md) · 核心源码：[`opr_models.py`](opr_models.py) · 性质单测：[`test_opr_properties.py`](test_opr_properties.py)
 
-> [!IMPORTANT]
-> **核心主线**：模型只看 `64×64` 视频帧，**不用任何物理坐标标签、不用阻尼标签、也不用图像解码器**。针对 `G0` 诊断定位的五项底层误差源，我们彻底删除了 `initial_qp`（历史速度修正 MLP）与 `HistoryContextNet`（阻尼上下文黑盒网络），将整体方法收敛为职责正交的**两大紧耦合几何支柱**：**（支柱一）无损过参数化流形几何主干** 与 **（支柱二）尺度及动势能比例双不变的三参数能量账本**。
-
-![OPR-WM 全量 GPU 实测总览](opr_server_overview.svg)
+> [!NOTE]
+> 本文档已按 `OPR-WM阶段汇总_修正版_2026-12-09.md` 第 4、5 节修订，严格区分**已实测结论**、**按构造恒成立的代数性质**与**代码/数据不符而撤回的旧表述**。
 
 ---
 
-## 一、从 `G0` 根因诊断到“双支柱”架构
+## 一、核心构造与诊断依据
 
-### 1.1 五项定量根因诊断（`G0`）揭示了什么？
+### 1.1 `G0` 零重训诊断实测（L1 种子 0，[`g0_seed0_summary.json`](server_received/results/diag_g0_seed0/g0_seed0_summary.json)）
 
-在冻结的 20,000 步视觉编码器上，零重训定量诊断（[`server_diag_g0_seed0.py`](server_diag_g0_seed0.py) $\to$ `g0_seed0_summary.json`）查明了制约长程物理一致性的五条机制：
-1. **二阶差分峰值收缩（`D1/D2`）**：`sg2_5pt` 在大摆角摆动上压低峰值速度 `-5.8%`（动能缩水 `11.2%`），使无阻尼窗口潜能量波动 $\operatorname{std}_t[K+V]/\bar K$ 达 `0.2925`；换为四阶中心差分 `fd4_5pt` 即降至 `0.0826`。
-2. **动势能比例失配 $\lambda \neq 1$ 污染两参数阻尼估计**：当潜动能与潜势能比例不严格等于 $1:1$（如纯耗散训练检查点实测 $\lambda_{\text{p50}} = 1.290 \pm 0.138$）时，两参数回归中的振荡势能残差会压低强阻尼估计（$b=1 \to 0.809$）并在 $b=0$ 产生假阳性。
-3. **黑盒 `initial_qp` 注入初始能量误差（`D3`）**：MLP 速度初始化引入 `16.12%` 初始机械能偏差。
-4. **开环法向减能端口偷取切向机械能（`D4`）**：绝对法向速度门控在真实编码上误触发率为 `0.00%`（`B0–B2`），但 320 步开环推演有 `99.9%` 的帧贴管外壁运行，旧版法向阻尼顺带磨掉了 `22%` 切向机械能（`E_rat = 0.78`）。
-5. **粗步长不动点残差（`D5`）**：$\Delta t = 1.0, \text{fp}=3$ 的隐式中点残差为 `8.55e-4`，细化至 `n_substeps=2, fp=6` 后降至 `2.41e-5`（改善 `35×`）。
-
-### 1.2 双支柱架构流程图
-
-```mermaid
-flowchart TB
-    subgraph Pillar2["支柱二：尺度与 K:V 比例双不变的三参数能量账本"]
-        Img["历史视频帧 I_(0:T)"] --> Enc["视觉编码器 q_t = E(I_t) in R^d"]
-        Enc --> FD4["统一四阶中心差分 fd4_5pt<br/>提取内点速度 v_t 与无黑盒起跑锚点 (M3)"]
-        FD4 --> FWL["三参数 FWL 能量账本回归 (M1 / M5-v2)<br/>K_t = c - lambda * V_t - gamma * W_t<br/>+ OLS 标准误显著性门控 gamma > 2.0 * SE"]
-    end
-
-    subgraph Pillar1["支柱一：无损过参数化流形几何主干 (能量平坦化 Stage-2: M2)"]
-        Metric["零求逆特征伸缩度规 G(q) = L(q)L(q)^T<br/>自动补偿弯曲编码向心力"]
-        Pot["保守/受控势能 V(q, u)<br/>由机械能平坦化正则对齐 lambda -> 1"]
-        Tube["去噪流形投影器 A(q) 与绝对法向死区<br/>管内干预 === 0"]
-    end
-
-    subgraph StepLoop["单步时间对称 Strang 分裂推进 (n_substeps = 2)"]
-        direction LR
-        S1["1. 白化速度<br/>w = L(q_n)^(-1) v_n"] --> S2["2. 前半步物理耗散<br/>全局衰减 或 无上下文低秩 Cayley (M5)"]
-        S2 --> S3["3. 前半步保范法向投影 (M4)<br/>削去法向分量并重标定回 ||w||<br/>严格保证 Delta K_perp === 0"]
-        S3 --> S4["4. 隐式对称黎曼辛中心步<br/>6步不动点推进 (q_(n+1), p_(n+1))"]
-        S4 --> S5["5. 后半步保范法向投影 (M4)<br/>拉回流形且零动能损耗"]
-        S5 --> S6["6. 后半步物理耗散 & 还原<br/>v_(n+1) = L(q_(n+1)) w_1"]
-    end
-
-    FD4 --> S1
-    FWL -. "零样本物理耗散率 gamma_port >= 0" .-> S2
-    FWL -. "零样本物理耗散率 gamma_port >= 0" .-> S6
-    Metric --> S1
-    Metric --> S4
-    Pot --> S4
-    Tube --> S3
-    Tube --> S4
-    Tube --> S5
-```
+1. **速度口径差异**：无阻尼 21 帧窗口能量波动 $\operatorname{std}_t[K+V]/\bar K$ 中位数，5 点二次平滑 `sg2_5pt` 为 `0.2925`，2 阶中心差分 `cd2_3pt` 降至 `0.0933`（贡献绝大部分降幅），5 点 4 阶中心差分 `fd4_5pt` 再微降至 `0.0826`。
+2. **初始能量误差**：黑盒 `initial_qp` 起点在 `Val-Long b=0` 上相对平均动能的中位数误差为 **`8.1%`**；零重训换用第 18 帧中心起点后为 `6.7–7.5%`；经 M2 重训并叠加起点 `K_fit` 动能缩放后降至 **`2.0%`**。
+3. **横向端口开环行为**：新绝对法向速度门控在真实编码低能段（`B0–B2`）触发率为 `0.00%`，但在 320 步开环推演中 **99.9% 的帧触发**（`Z2` 实测位置门触发 `99.9%`，速度门 `19.0%`，`‖r‖/tau_r` 中位数 `2.78`），故旧版耗散横向步在推演期持续泄漏能量。
+4. **不动点残差**：$\Delta t = 1.0, \text{fp}=3$ 的相对残差中位数为 `3.8e-4`（`q_rel p99 = 4.0e-2`），细化至 $\Delta t = 0.5, \text{fp}=6$ 后中位数降至 `4.3e-9`（`p99 ≈ 1e-5`）。
 
 ---
 
-## 二、支柱一推导：无损过参数化流形几何主干
+## 二、数学构造与严格核对
 
-### 2.1 零求逆特征伸缩黎曼度规（弯曲流形向心力）
+### 2.1 弯曲编码运动学恒等式与黎曼度规
 
-视觉编码曲线 $q = E(x) \in \mathbb{R}^d$ 满足 $\ddot q = E'(x)\ddot x + E''(x)\dot x^2$。可分离哈密顿量 $K(p)+V(q)$ 在平衡点（$\nabla V=0$）高速穿越时加速度恒为零，无法产生向心项 $E''(x^*)\dot x^2$；而强行拉直编码会使差分噪声暴增 `15.2×` 且在圆周拓扑 $S^1$ 上不可行（[`../structural_hamiltonian/diagnose_c3.py`](../structural_hamiltonian/diagnose_c3.py)）。
+- **成立的运动学恒等式**：视觉编码曲线 $q = E(x) \in \mathbb{R}^d$ 满足 $\ddot q = E'(x)\ddot x + E''(x)\dot x^2$；可分离哈密顿量 $K(p)+V(q)$ 在平衡点（$\nabla V=0$）无法给出速度平方的法向项 $E''(x)\dot x^2$。
+- **度规构造（按构造成立）**：$H_{\text{cons}}(q,p,u) = \frac{1}{2}\|L_\phi(q)^\top p\|_2^2 + V_\phi(q,u)$，其中
+  $$L_\phi(q) = \operatorname{diag}\big(s_\phi(q)\big)\prod_{j=1}^{m}\Big(I_d + \big(e^{\beta_{j,\phi}(q)} - 1\big)\hat u_{j,\phi}(q)\hat u_{j,\phi}(q)^\top\Big), \quad |\beta_j| \le 0.22.$$
+  倒序取 $\beta_j \mapsto -\beta_j$ 给出闭式逆 $L_\phi(q)^{-1}$。
+- **如实边界与从头无度规对照（2026-12-10，`Item 0` & `Item 2`）**：在旧检查点上仅在推理账本中把度规换成欧氏度规影响很小（`0.044 vs 0.048`），但当从头关闭度规训练一阶段 `20,000` 步 + 二阶段 `800` 步（`metric_enabled=False`，[`summary_item2_nometric_wjac0003_seed0.json`](server_received/results/exp_item0_3_seed0/summary_item2_nometric_wjac0003_seed0.json)）时，一步正则动量相对误差中位数从 `0.0348` 升至 `0.0973`，`Val-Long` `b=0` 32s 误差从 `0.2063` 升至 **`0.6722`**，阻尼 `b_RMSE` 从 `0.0162` 升至 `0.0514`。另一方面，`Item 0` 离面测量（[`summary_item0_offsurface_seed0.json`](server_received/results/exp_item0_3_seed0/summary_item0_offsurface_seed0.json)）表明度规动能项 $\partial^2 K/\partial q^2$ 在数据曲面外法向存在 `10–15` 个负特征值（关闭横向步时 10 步线性化随机法向增益为 `5.833`，开启速度切向投影后降至 `0.685`），即度规降低一步动力学与能量拟合误差的同时依赖横向速度稳定来抑制离面发散。
 
-令非可分离哈密顿量为 $H_{\text{cons}}(q,p,u) = \frac{1}{2}\|L_\phi(q)^\top p\|_2^2 + V_\phi(q,u)$，其中度规平方根构造为 $m$ 个秩-1 单位方向指数伸缩的连乘：
+### 2.2 横向速度稳定（`conserve_e` 与 `jacobian_proj`）及位置投影否定（`Item 3`）
 
-$$
-L_\phi(q) = \operatorname{diag}\big(s_\phi(q)\big)\prod_{j=1}^{m}\Big(I_d + \big(e^{\beta_{j,\phi}(q)} - 1\big)\hat u_{j,\phi}(q)\hat u_{j,\phi}(q)^\top\Big), \qquad \|\hat u_{j,\phi}(q)\|_2 = 1.
-$$
+- **两套保范横向速度路径**：令去噪投影器 $A_\psi(q)$ 给出残差 $r_\psi(q) = q - A_\psi(q)$ 与法向算子 $J_r(q) = I_d - DA_\psi(q)$。每个子步前后对速度执行以下二者之一并缩回白化速度原模长 $\|w\|_2$（能量耗散按构造恒为 `0`）：
+  1. **门控小步转向（`conserve_e`）**：$\tilde w = w - \beta_\perp g_{\text{dz}}\sigma\, g_w,\ w^+ = \frac{\|w\|_2}{\max(\|\tilde w\|_2, \varepsilon)}\,\tilde w$（开环推演中 `98–100%` 步触发，`Z2` 实测每半步中位转角 `0.15°`）。
+  2. **无门控直接雅可比切向投影（`jacobian_proj`）**：$v_{\tan} = DA_\psi(q)v,\ \tilde w = L_\phi(q)^{-1}v_{\tan},\ w^+ = \frac{\|w\|_2}{\max(\|\tilde w\|_2, \varepsilon)}\,\tilde w$（无 `deadzone_gate`、无 `beta_perp` 超参，两次 vs 一次速度差 `0.0027 / 0.0045`）。
+- **核对说明与 2026-12-10 对照结论**：
+  - `test_opr_properties.py` 的保辛与可逆测试仅在关闭横向投影或管内（$g_{\text{dz}}=0$）、无阻尼、$h=0.05$、14 次迭代下成立；实际推演中横向速度修正每半步均生效，系统整体不是严格辛映射。
+  - **投影器有效秩与长时域 3 种子对照（`H=[24,44,76]`）**：雅可比 Frobenius 惩罚 `w_jac = 0.003` 可在共用代码与瓶颈维数下将 `L1` 投影器有效秩压至 `1.0`、`L3` 压至 `2.0`。但在 1 自由度弯曲曲线 `L1` 上，将有效秩从 `3.0`（`w_jac=0`）压到 `1.0`（`w_jac=0.003`）引入高频切向相位滑移（`seed=0` `Val-Long b=0` 从 `0.1923` 升至 `0.2169`）。在 `w_jac=0, H=[24,44,76]` 下，3 个种子实测显示无门控 `jacobian_proj` 与门控 `conserve_e` 均值精度持平（`Val-Long b=0` 均值: `0.1638` vs `0.1660`；锁定终测 `Test-A` 均值: `0.1710` [`0.200/0.153/0.160`] vs `0.1821` [`0.182/0.192/0.172`]，`Test-Multi` 均值: `0.0860` vs `0.0878`），且 `jacobian_proj` 在全部验证与测试子集上实现 `0 / 0 / 0` 停滞与更低的末段相位对齐误差（`Val-Long` `0.0868` vs `0.1014`），但跨种子跨度较大。
+  - **位置硬投影否定（`Item 3`）与滤切向速度级 Baumgarte 补救（`2026-12-11`，`seed=0 Val-Long`）**：直接投影位置 $q_1 \leftarrow A(q_1)$（含 16-NN 局部 PCA 替代及训练环重训）因残差切向分量直接篡改相位，使 `Val-Long b=0` 退化至 `0.3434–0.6773`；而纯速度切向投影 $\dot r_\perp \approx 0$ 无法消除已累积法向偏移（推演中仅 `8.4%` 步留在 $\tau_r$ 内）。改用雅可比滤除切向后的纯法向残差 $r_\perp(q)=(I-DA(q))(q-A(q))$ 在速度空间做无死区弧长比例向内微倾（[`server_exp_drift_remedies_seed0.py`](server_exp_drift_remedies_seed0.py)），零重训即可将管内占比提至 `85.8%`、`b=0` 降至 `0.1427`，与可学习连续松弛率联合二阶段训练后在 `seed=0 Val-Long` 上达 `0.1245`（无起点缩放 `0.1862`，停滞 `0`），触及起点 `~1.8%` 能量偏差在真实非线性单摆上造成的周期漂移下界（`0.116–0.129 rad`，[`start_energy_floor.json`](server_received/results/exp_drift_remedies_seed0/start_energy_floor.json)）。
 
-由于 $(I_d + (e^{\beta_j}-1)\hat u_j\hat u_j^\top)(I_d + (e^{-\beta_j}-1)\hat u_j\hat u_j^\top) = I_d$，只需倒序连乘并将 $\beta_j \mapsto -\beta_j$，即可在 $O(dm)$ 内积内得到精确逆 $L_\phi(q)^{-1}$（双精度误差 `1.4e-16`），并由 $-\frac{1}{2}\nabla_q(p^\top G_\phi(q)p)$ 自动补齐二次型向心力。
+### 2.3 速度统一、起点动能缩放与能量平坦化（`M2` / `M3`）
 
-### 2.2 保范零耗散管状法向投影（`M4`）与无奇点绝对法向死区
+- 训练目标、起点与账本统一采用 5 点 4 阶中心差分近似（`fd4_5pt`，四阶近似而非精确导数）。
+- 推理从第 18 帧出发，取中心速度并**按账本拟合线给出的该帧动能重缩放初始速度模长（限幅 `0.5–1.5×`）**，前滚 2 帧对齐至第 20 帧；`initial_qp` 参数保留在检查点内但推理时不调用。
+- 二阶段损失加入无阻尼窗口能量平坦项：
+  $$\mathcal{L}_{\text{flat}} = \mathbb{E}\!\left[\frac{\operatorname{Var}_{t}\big(K_\phi(q_t, v_t^{(4)}) + V_\phi(q_t)\big)}{\big(\operatorname{mean}_{t} K_\phi(q_t, v_t^{(4)})\big)^2}\right].$$
 
-令自监督去噪网络 $A_\psi(q)$ 刻画流形残差 $r_\psi(q) = q - A_\psi(q)$ 及法向算子 $J_r(q) = I_d - DA_\psi(q)$：
-1. **绝对法向死区**：仅当 $\|r_\psi(q)\|_2 > \tau_r$ 或绝对法向偏离速度 $\|v_\perp\|_2 = \|J_r(q)v\|_2 > \tau_v$ 时开启平滑门控 $g_{\text{dz}} \in (0, 1)$，管内按位恒等于 `0`，且在摆动最高点 $\|v\| \to 0$ 处绝无除零误触发。
-2. **保范零耗散旋转（`M4`）**：管外（$g_{\text{dz}} > 0$）在白化速度 $w = L_\phi(q)^{-1}v$ 上削去法向偏离分量 $g_w = L_\phi(q)^\top J_r(q)^\top v_\perp$ 后，重标定回原速度范数：
+### 2.4 三参数能量账本与门控（`M1` / `M2-Parity` / `M5`）
 
-$$
-\tilde w = w - \beta_\perp g_{\text{dz}}\sigma\, g_w, \qquad w^+ = \frac{\|w\|_2}{\max(\|\tilde w\|_2, \varepsilon)}\,\tilde w \quad\Longrightarrow\quad \Delta K_\perp = \frac{1}{2}\|w^+\|_2^2 - \frac{1}{2}\|w\|_2^2 \equiv 0.
-$$
-
-由此既将跑偏速度折回流形切向，又确保 320 步累计法向寄生耗散严格为 **`0.0000`**。
-
-### 2.3 统一四阶中心差分与窗口机械能平坦化（`M2` + `M3`，删除 `initial_qp`）
-
-全程统一采用四阶 5 点中心差分 $v_t^{(4)}$：推理起点直接取历史帧 $t=18$ 的精确四阶中心速度前推 2 步对齐到 $t=20$（`M3`，删除 `initial_qp`，初始能量误差从 `0.1612` 降至 **`0.0204`**）；二阶段在冻结视觉编码器上联合最小化双向推演损失与窗口机械能平坦度损失：
-
-$$
-\mathcal{L}_{\text{flat}} = \mathbb{E}\!\left[\frac{\operatorname{Var}_{t}\big(K_\phi(q_t, v_t^{(4)}) + V_\phi(q_t)\big)}{\big(\operatorname{mean}_{t} K_\phi(q_t, v_t^{(4)})\big)^2}\right],
-$$
-
-将 3 种子无阻尼窗口能量波动压低 **`8.2×` 至 `0.0357 ± 0.0050`**。
-
----
-
-## 三、支柱二推导：尺度与动势能比例双不变的三参数能量账本
-
-### 3.1 `M1`：三参数 FWL 回归与 `SE(2.0)` 统计显著性门控
-
-自监督潜动能 $\tilde K_t = c_K K_{\text{真}}(t)$ 与潜势能 $\tilde V_t = c_V V_{\text{真}}(t) + c_0$ 一般具有未知全局尺度 $c_K$、零点 $c_0$ 及未知比例 $\lambda = c_K / c_V > 0$。真实功率平衡律在潜空间严格化为三参数线性方程：
-
-$$
-\tilde K_t = c - \lambda \tilde V_t - \gamma \tilde W_t, \qquad \tilde W_t = \int_{t_0}^{t} \|w_\tau\|_2^2\,d\tau.
-$$
-
-由 Frisch–Waugh–Lovell 定理，对 $(\tilde K_t, \tilde V_t, \tilde W_t)$ 做时间中心化消去截距 $c$ 与 $c_0$，在 `float64` 下闭式求解 $2\times 2$ 正规方程得出 $(\hat\lambda, \hat\gamma)$ 及其标准误 $\operatorname{SE}(\hat\gamma)$，并施加无量纲统计显著性门控：
-
-$$
-\hat\gamma_{\text{port}} = \hat\gamma \cdot \mathbb{I}\big(\hat\gamma > 2.0\,\operatorname{SE}(\hat\gamma)\big).
-$$
-
-即便将势能网络人为放大 `5×`，`M1` 还原真实阻尼率的误差仍达机器精度 **`1.1e-13`**。
-
-### 3.2 `M5-v2`（无上下文方向投影低秩 Cayley 端口）与 `M2-Parity`（纯耗散做功补偿平坦化）
-
-- **局部关节摩擦（`M5-v2`，删除 `HistoryContextNet`）**：端口仅参数化纯位置单位方向场 $\hat B_\theta(q) \in \mathbb{R}^{d\times r}$（列范数恒为 `1`）。将投影做功积分 $W_{\hat B}(t) = \int_{t_0}^t \|\hat B_\theta(q_\tau)^\top w_\tau\|_2^2\,d\tau$ 代入同一 `M1` 三参数账本求得局部耗散强度 $\hat\gamma_{\hat B} \ge 0$，令 $B = \sqrt{\hat\gamma_{\hat B}}\hat B_\theta(q)$ 执行秩-$r$ Cayley 中点更新 $w^+ = w - 2\alpha B(I_r + \alpha B^\top B)^{-1}B^\top w$（$\alpha = h/4$），正交子空间 $\ker(\hat B_\theta^\top)$ 100% 原速守恒。
-- **纯耗散训练（`M2-Parity`，零条 $b=0$ 视频）**：定义做功补偿机械能 $E_{\text{comp}}(t) = \tilde K_t + \tilde V_t + \operatorname{sg}(\hat\gamma_{\text{M1}})\tilde W_t$。由于 $E_{\text{comp}}(t) = c_K E_0 + c_0 + c_K(\lambda^{-1}-1)V_{\text{真}}(t)$，最小化 $\operatorname{Var}_t[E_{\text{comp}}(t)]/\bar K^2$ 配合前向衰减/反向增能正倒放推演，无需任何一条 $b=0$ 视频即可强迫 $\lambda \to 1.000$。
-
----
-
-## 四、多随机种子实验验证汇总
-
-1. **`L1` 六档未知阻尼零样本盲测（3 种子 `mean ± std`）**：
-   - `Test-A (128, b=0)` 32 秒角 MAE 从 `0.5105 ± 0.0217` 降至 **`0.2311 ± 0.0282 rad`**（能量保持率 `0.978`），全视野 `H=32/80/160/320`（`0.0439 / 0.0719 / 0.1230 / 0.2311`）一致击败 `LeWM_20k`（`0.2508`）与 `LeHami_20k`（`0.3043`）；
-   - `Test-Single (b=0.2)` 降至 **`0.0696 ± 0.0039 rad`（`-89.1%`）**，`Test-Multi (768)` 砍半至 **`0.0981 ± 0.0048 rad`（`-81.1%`）**，阻尼盲测 `RMSE = 0.0178 ± 0.0043 s⁻¹`（较 4 种无学习包络基线优 **`17× ~ 60×`**）。
-2. **`L3` 光滑导轨局部摩擦 `Cart-Pole`（`M5-v2`，3 种子 `test_48grp` `mean ± std`）**：
-   - 删除 `HistoryContextNet` 后，$\hat B_\theta(q)$ 与小车平移方向夹角达 **`88.04° ± 0.17°`**，小车位置误差 **`0.0103 ± 0.0001`**（较标量阻尼 `0.0645` 优 **`6.3×`**），动量保持率 **`98.2% ± 0.3%`**，阻尼末段摆角误差 **`0.0391 ± 0.0095 rad`（`-69.5%`）**。
-3. **`L2` 纯耗散零 $b=0$ 视频审计与精炼（完整 3 种子 `mean ± std`）**：
-   - 3 种子零重训审计测出 $\lambda_{\text{p50}} = 1.290 \pm 0.138$，仅换 `M1` 即将 $b=1$ 中位数从 `0.809` 提至 **`0.905`**；`M2-Parity` 做功补偿精炼（全部 3 种子完结，仍 0 条 $b=0$ 视频）使 $\lambda_{\text{p50}} \to \mathbf{0.9897 \pm 0.0031}$、`Test-Multi` $b=1 \to \mathbf{1.0097 \pm 0.0003}$（未见 $b=0$ 中位数 `0.0000 ± 0.0000`）、阻尼 `RMSE` 降至 **`0.0733 ± 0.0031 s⁻¹ (-44.3%)`**、未见 `Test-A (b=0)` 误差降低 **`36.9%`**（`0.4433 ± 0.0366 rad, E_rat = 0.937`）、`Test-Single` 降至 **`0.0980 ± 0.0063 rad (-78.0% vs FreeMLP)`**。
-4. **`L4` 五环境保守外推（3 种子全 `0` 发散）与 `P3` 多惯量受控单摆在线辨识**：
-   - `L4` 在 `mass_spring (-40.2%)`、`cart_pole (-25.4%)`、`pendulum_swingup (-25.8%)`、`two_body (-59.7%)` 全面领先 `LeHami`；
-   - `P3` 跨 `8×` 转动惯量（未知 $L, m$）仅凭 `1.7 s`（18 帧）自由摆动在线估出四档未知摩擦 $b \in \{0.0, 0.2, 0.4, 0.6\}$ 的 3 种子中位数 **`0.0000 ± 0.0000`、`0.1768 ± 0.0031`、`0.4016 ± 0.0027`、`0.5420 ± 0.0033` $\text{s}^{-1}$**；在目标门控潜空间闭环 CEM 控制中，`OPR_OnlineM1_MPC` 取得最优含摩擦末段顶角误差 **`1.310 ± 0.079 rad`**（$b=0.4/0.6$ 下较 `OPR_Conservative` 降 **`23.5% / 29.0%`**，较 `LeWM` 降 **`16.6% / 21.0%`**，追回真值摩擦上界 `OPR_OracleB_MPC` **`92.0%`** 增益）。
+- **能量账本恒等式**：若潜能量与真实能量满足严格线性关系 $\tilde K_t = c_K K(t),\ \tilde V_t = c_V V(t) + c_0$，则功率平衡对应三参数回归
+  $$\tilde K_t = c - \lambda \tilde V_t - \gamma \tilde W_t, \qquad \tilde W_t = \int_{t_0}^{t} \|w_\tau\|_2^2\,d\tau.$$
+  对全局尺度、零点与比例 $\lambda$ 的不变性由回归自由参数按构造吸收（对观测噪声**不**不变）。
+- **与数据的偏差**：实测重训后 $\lambda$ 随能量段变化约 `4%`（`1.00 / 1.04 / 1.04 / 1.005`），说明潜能量并非真实能量的严格线性函数，且阻尼估计跨档存在约 `2–2.7%` 比例偏低。
+- **门控说明**：$\hat\gamma_{\text{port}} = \hat\gamma \cdot \mathbb{I}(\hat\gamma > z \cdot \operatorname{SE}(\hat\gamma))$ 中，$\operatorname{SE}$ 基于独立残差假设，17 个相邻帧并不满足独立性，因此 $z=2.0$（或 L2 的 $z=1.0$）本质上是一个无量纲经验阈值。
+- **方向耗散与做功补偿（含 2026-12-10 `L3 M5-v3` 法向泄漏修复）**：低秩 Cayley 步的有限步能量恒等式及 $\ker(B^\top)$ 不变性按构造成立；`M2-Parity` 的做功补偿平坦损失 $\operatorname{Var}_t[\tilde K_t + \tilde V_t + \operatorname{sg}(\hat\gamma)\tilde W_t]/\bar K^2$ 在代数上等价于惩罚拟合比例 $\lambda$ 偏离 `1`。在 2 自由度小车摆 `L3` 上，由于白化速度空间中小车切向 $e_x$ 与摆杆切向 $e_\theta$ 存在惯性耦合夹角（约 `23°`），任何满足“不刹小车”（$\hat B^\top e_x = 0$）且严格位于 2D 物理切平面 $\operatorname{span}(e_x, e_\theta)$ 内的摆轴耗散余向量方向必须对齐正交补对偶基 $e_\theta^\perp = e_\theta - \operatorname{proj}_{e_x}(e_\theta)$（从而与 $e_\theta$ 呈约 `67°` 余角）。`M5-v3` 在不改瓶颈维数（`12`）且不给定流形维数的前提下，用 `w_jac=0.003` 拟合有效秩自动收敛至 `2.0` 的切向滤波器，对原始方向施加 3 次迭代雅可比滤波 $v_B \leftarrow DA_{\tan}(q)^3 L_\phi(q) B_{\text{raw}}(q)$ 并附加原始法向能量比自监督损失（去掉训练期 `.clamp(0.0, 12.0)` 上限），将 3 个种子的 $\hat B(q)$ 距 2D 切平面夹角从 `65.8°/45.7°/63.8°` 压至 `6.4°/5.4°/6.6°`、距 $e_\theta^\perp$ 夹角压至 `8.2°/6.4°/7.5°`，恢复了四档摩擦下的严格单调性与跨种子尺度一致性。

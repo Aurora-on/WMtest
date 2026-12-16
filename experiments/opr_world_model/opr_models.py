@@ -570,6 +570,8 @@ class OPRPredictor(nn.Module):
         context_dim: int = 1,
         cayley_rank: int = 1,
         transverse_conserve_energy: bool = False,
+        transverse_jacobian_proj: bool = False,
+        transverse_position_proj: bool = False,
         tau_v_rel: float = 0.0,
         cayley_unit_direction: bool = False,
     ):
@@ -585,7 +587,12 @@ class OPRPredictor(nn.Module):
         self.beta_perp = beta_perp
         self.damping_mode = damping_mode
         self.transverse_conserve_energy = bool(transverse_conserve_energy)
+        self.transverse_jacobian_proj = bool(transverse_jacobian_proj)
+        self.transverse_position_proj = bool(transverse_position_proj)
         self.tau_v_rel = float(tau_v_rel)
+        # Optional non-Module callables for zero-training local-kNN projector replacement tests
+        self.position_projector_override = None
+        self.velocity_tangent_override = None
 
         self.act_emb = _act_net(action_dim, latent_dim)
         self.V_net = TanhScalarMLP(3 * latent_dim, v_hidden)
@@ -676,7 +683,7 @@ class OPRPredictor(nn.Module):
         v_base = self.V_net(torch.cat([q, u_emb], dim=-1))
         return self.kinetic_from_v(q, v) + v_base
 
-    # ── Transverse Deadzone-Gated Port ────────────────────────────────────────
+    # ── Transverse Stabilization Port (Jacobian Projection OR Deadzone-Gated Steering) ──
 
     def transverse_half_step(
         self,
@@ -685,8 +692,35 @@ class OPRPredictor(nn.Module):
         m_st: dict[str, Tensor] | None = None,
         return_gate: bool = False,
     ):
-        """Deadzone-gated spectral-capped Rayleigh half-step on whitened velocity w."""
-        if not self.transverse_enabled or self.projector is None or self.beta_perp <= 0.0:
+        """Transverse velocity stabilization half-step on whitened velocity w.
+
+        - When `transverse_jacobian_proj=True`: direct tangent projection
+          `v <- DA(q) v` (or `velocity_tangent_override(q, v)`), whiten to `w_tilde = L(q)^{-1} v`,
+          rescale back to `||w||` (no gate, no `beta_perp`, `diss_perp === 0`).
+        - Otherwise (optional gated steering path): deadzone-gated spectral-capped Rayleigh
+          half-step (with M4 energy-conserving norm rescale when `transverse_conserve_energy=True`).
+        """
+        if not self.transverse_enabled or (self.projector is None and self.velocity_tangent_override is None):
+            zeros = w.new_zeros(w.shape[0])
+            return (w, zeros, zeros) if return_gate else (w, zeros)
+
+        if self.transverse_jacobian_proj:
+            v = self.metric.l_mul_cached(m_st, w) if (self.metric is not None and m_st is not None) else self.w_to_v(q, w)
+            if self.velocity_tangent_override is not None:
+                v_tan = self.velocity_tangent_override(q, v)
+            else:
+                _, v_perp, _ = self.projector.jr_jvp_and_vjp(q, v)
+                v_tan = v - v_perp
+            w_tilde = self.metric.l_inv_mul_cached(m_st, v_tan) if (self.metric is not None and m_st is not None) else self.v_to_w(q, v_tan)
+            w_norm = (w.pow(2).sum(dim=-1, keepdim=True) + 1e-30).sqrt()
+            wt_norm = (w_tilde.pow(2).sum(dim=-1, keepdim=True) + 1e-30).sqrt()
+            active_norm = wt_norm > 1e-12
+            w_next = torch.where(active_norm, w_tilde * (w_norm / wt_norm.clamp_min(1e-12)), w)
+            diss = w.new_zeros(w.shape[0])
+            ones_gate = w.new_ones(w.shape[0])
+            return (w_next, diss, ones_gate) if return_gate else (w_next, diss)
+
+        if self.beta_perp <= 0.0 or self.projector is None:
             zeros = w.new_zeros(w.shape[0])
             return (w, zeros, zeros) if return_gate else (w, zeros)
 
@@ -701,7 +735,6 @@ class OPRPredictor(nn.Module):
         scale = torch.clamp(vp2 / (gw2 + 1e-12), max=1.0)
         w_tilde = w - (self.beta_perp * gate * scale) * g_w
         if self.transverse_conserve_energy:
-            # M4: Energy-conserving transverse rotation: rescale w_tilde back to ||w|| so diss_perp === 0.
             w_norm = (w.pow(2).sum(dim=-1, keepdim=True) + 1e-30).sqrt()
             wt_norm = (w_tilde.pow(2).sum(dim=-1, keepdim=True) + 1e-30).sqrt()
             active_norm = (gate > 0.0) & (wt_norm > 1e-12)
@@ -803,6 +836,11 @@ class OPRPredictor(nn.Module):
         p0 = self.metric.lt_inv_mul_cached(st0, w) if st0 is not None else self.w_to_p(q0, w)
 
         q1, p1, st1 = self.step_conservative_qp(q0, p0, u, h_col, st0=st0)
+        if self.transverse_enabled and self.transverse_position_proj:
+            pos_proj = self.position_projector_override if self.position_projector_override is not None else self.projector
+            if pos_proj is not None:
+                q1 = pos_proj(q1)
+                st1 = self.metric.cached_state(q1) if self.metric is not None else None
 
         w1 = self.metric.lt_mul_cached(st1, p1) if st1 is not None else self.p_to_w(q1, p1)
         w1, diss_perp2, gate_perp2 = self.transverse_half_step(q1, w1, m_st=st1, return_gate=True)

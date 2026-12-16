@@ -326,24 +326,29 @@ def fit_readout_from_sampler(model: OfficialConvOPR32D, sampler: InMemoryEpisode
     return MatchedK0Readout(np.stack(feats, axis=1), np.stack(sts, axis=1))
 
 
-def fit_deadzone_projector(
-    model: OfficialConvOPR32D,
-    z_clean: torch.Tensor,
+def fit_tangent_projector_core(
+    qf: torch.Tensor,
+    vf: torch.Tensor,
+    latent_dim: int,
+    hidden_dim: int,
+    bottleneck_dim: int,
     device: torch.device,
     seed: int,
     steps: int = 3500,
-) -> dict[str, float]:
-    """Fit tangent-consistent DenoisingManifoldProjector on normalized training encodings."""
+    w_jac: float = 0.003,
+    n_jac_probes: int = 4,
+    clean_recon_weight: float = 0.5,
+    r_quantile: float = 0.99,
+    v_quantile: float = 0.99,
+    safety_mult: float = 1.25,
+) -> tuple[DenoisingManifoldProjector, dict[str, float]]:
+    """Shared self-supervised tangent projector trainer (default w_jac=0.003)."""
     seed_all(seed + 700)
-    qn = (z_clean / model.coord_scale).to(device)
-    dt_ones = torch.ones((len(qn), qn.shape[1] - 1, 1), device=device)
-    vn_mid = centered_velocity_5pt(qn, dt_ones, order=4)
-    qn_mid = qn[:, 2:-2, :]
-
-    proj = DenoisingManifoldProjector(latent_dim=model.latent_dim, hidden_dim=224, bottleneck_dim=16).to(device)
-    qf = qn_mid.reshape(-1, model.latent_dim)
-    vf = vn_mid.reshape(-1, model.latent_dim)
+    proj = DenoisingManifoldProjector(
+        latent_dim=latent_dim, hidden_dim=hidden_dim, bottleneck_dim=bottleneck_dim
+    ).to(device)
     q_std = qf.std(0, keepdim=True).clamp_min(1e-4)
+    q_var_scalar = float(qf.var().clamp_min(1e-8).item())
 
     opt = torch.optim.AdamW(proj.parameters(), lr=1.5e-3, weight_decay=1e-5)
     sch = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=steps, eta_min=1e-4)
@@ -353,15 +358,63 @@ def fit_deadzone_projector(
         qb, vb = qf[idx], vf[idx]
         sig = torch.empty((256, 1), device=device).uniform_(0.02, 0.25) * q_std
         _, vp, _ = proj.jr_jvp_and_vjp(qb, vb)
-        loss = (
+        loss_recon = (
             (proj(qb + sig * torch.randn_like(qb)) - qb).pow(2).mean()
-            + 0.5 * (proj(qb) - qb).pow(2).mean()
-            + 0.25 * (vp.pow(2).sum(-1) / (vb.pow(2).sum(-1) + 1e-6)).mean()
-        )
-        opt.zero_grad(); loss.backward(); opt.step(); sch.step()
+            + float(clean_recon_weight) * (proj(qb) - qb).pow(2).mean()
+        ) / q_var_scalar
+        loss_vel = 0.25 * (vp.pow(2).sum(-1) / (vb.pow(2).sum(-1) + 1e-6)).mean()
+        loss = loss_recon + loss_vel
+        if w_jac > 0.0:
+            # C1b: Hutchinson Jacobian Frobenius norm penalty E[||DA(q) eps||^2] via jr_jvp_and_vjp
+            jac_acc = qb.new_zeros(())
+            for _ in range(n_jac_probes):
+                eps = torch.randn_like(qb)
+                _, vp_e, _ = proj.jr_jvp_and_vjp(qb, eps)
+                da_e = eps - vp_e
+                jac_acc = jac_acc + da_e.pow(2).sum(dim=-1).mean()
+            loss = loss + float(w_jac) * (jac_acc / float(n_jac_probes))
+        opt.zero_grad(set_to_none=True)
+        loss.backward()
+        opt.step()
+        sch.step()
+
     proj.eval()
     sub = rng.choice(len(qf), size=min(16000, len(qf)), replace=False)
-    cal = proj.calibrate_deadzone(qf[sub], vf[sub], r_quantile=0.99, v_quantile=0.99, safety_mult=1.25)
+    cal = proj.calibrate_deadzone(
+        qf[sub], vf[sub], r_quantile=r_quantile, v_quantile=v_quantile, safety_mult=safety_mult
+    )
+    return proj, cal
+
+
+def fit_deadzone_projector(
+    model: OfficialConvOPR32D,
+    z_clean: torch.Tensor,
+    device: torch.device,
+    seed: int,
+    steps: int = 3500,
+    w_jac: float = 0.003,
+    clean_recon_weight: float = 0.5,
+) -> dict[str, float]:
+    """Fit tangent-consistent DenoisingManifoldProjector on normalized training encodings."""
+    qn = (z_clean / model.coord_scale).to(device)
+    dt_ones = torch.ones((len(qn), qn.shape[1] - 1, 1), device=device)
+    vn_mid = centered_velocity_5pt(qn, dt_ones, order=4)
+    qn_mid = qn[:, 2:-2, :]
+    qf = qn_mid.reshape(-1, model.latent_dim)
+    vf = vn_mid.reshape(-1, model.latent_dim)
+
+    proj, cal = fit_tangent_projector_core(
+        qf=qf,
+        vf=vf,
+        latent_dim=model.latent_dim,
+        hidden_dim=224,
+        bottleneck_dim=16,
+        device=device,
+        seed=seed,
+        steps=steps,
+        w_jac=w_jac,
+        clean_recon_weight=clean_recon_weight,
+    )
     model.opr.projector = proj
     for p in model.opr.projector.parameters():
         p.requires_grad_(False)
@@ -403,28 +456,20 @@ def evaluate_four_cohorts(
         gf64 = gam_frame.double()
         qs_list, ps_list = [], []
         for _ in range(H_max):
-            qn, vn, _ = opr64.step_qv(qc, vc, dt=1.0, context=gf64, calibrated=calibrated)
-            bad = (~torch.isfinite(qn).all(-1)) | (~torch.isfinite(vn).all(-1)) | (qn.norm(dim=-1) > 1e5)
-            if bad.any():
-                qs_sub, vs_sub = qc[bad], vc[bad]
-                gf_sub = gf64[bad]
-                for _ in range(4):
-                    qs_sub, vs_sub, _ = opr64.step_qv(qs_sub, vs_sub, dt=0.25, context=gf_sub, calibrated=calibrated)
-                still_bad = (~torch.isfinite(qs_sub).all(-1)) | (~torch.isfinite(vs_sub).all(-1)) | (qs_sub.norm(dim=-1) > 1e12)
-                if still_bad.any():
-                    qs_sub = torch.where(still_bad.unsqueeze(-1), qc[bad], qs_sub)
-                    vs_sub = torch.where(still_bad.unsqueeze(-1), torch.zeros_like(vc[bad]), vs_sub)
-                qn = qn.clone(); vn = vn.clone()
-                qn[bad] = qs_sub; vn[bad] = vs_sub
-            qc, vc = qn, vn
+            qc, vc, _ = opr64.step_qv(qc, vc, dt=1.0, context=gf64, calibrated=calibrated)
             qs_list.append((qc * s_coord).float())
             ps_list.append((vc * s_coord).float())
         qs = torch.stack(qs_list, dim=1)
         ps = torch.stack(ps_list, dim=1)
 
+        nonfinite_mask = (~torch.isfinite(qs).all(dim=-1)) | (~torch.isfinite(ps).all(dim=-1))
+        nonfinite_step_events = int(nonfinite_mask.sum().item())
+        nonfinite_trajectory_count = int(nonfinite_mask.any(dim=-1).sum().item())
+        norm_gt_1e5_mask = (qs.double().norm(dim=-1) / s_coord) > 1e5
+
         init_feat = torch.cat([q0, p0], dim=-1).unsqueeze(1)
         roll_feat = torch.cat([qs, ps], dim=-1)
-        feats_np = np.nan_to_num(torch.cat([init_feat, roll_feat], dim=1).cpu().numpy(), nan=0.0, posinf=1e6, neginf=-1e6)
+        feats_np = torch.cat([init_feat, roll_feat], dim=1).cpu().numpy()
 
         pred_phys, nn_dist = readout.predict(feats_np)
         res = {"horizons": {}}
@@ -445,12 +490,17 @@ def evaluate_four_cohorts(
                 "b005_energy_band3": physical_and_motion_metrics(pred_phys[weak_hi, 1 : h + 1], truth[weak_hi, 1 : h + 1], omega_scale) if weak_hi.any() else None,
             }
         b0_mask = d_arr == 0.0
+        nn_end_finite = nn_dist[np.isfinite(nn_dist[:, -1]), -1]
         res["damping_diagnostics"] = {
             "b0_gamma_median": float(np.median(gam_sec_np[b0_mask])) if b0_mask.any() else None,
             "gamma_vs_true_b_rmse": float(np.sqrt(np.mean((gam_sec_np - d_arr) ** 2))),
             "median_by_true_b": {f"{bv:g}": float(np.median(gam_sec_np[d_arr == bv])) for bv in sorted(set(d_arr.tolist()))},
             "knn_selected_k": int(readout.k),
-            "knn_nn_dist_end_median": float(np.nanmedian(nn_dist[:, -1])),
+            "knn_nn_dist_end_median": float(np.median(nn_end_finite)) if len(nn_end_finite) > 0 else None,
+            "nonfinite_step_events": nonfinite_step_events,
+            "nonfinite_trajectory_count": nonfinite_trajectory_count,
+            "norm_gt_1e5_step_events": int(norm_gt_1e5_mask.sum().item()),
+            "norm_gt_1e5_trajectory_count": int(norm_gt_1e5_mask.any(dim=-1).sum().item()),
         }
         out[cname] = res
     return out

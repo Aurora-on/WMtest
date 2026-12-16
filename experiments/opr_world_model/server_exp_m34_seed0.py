@@ -61,6 +61,147 @@ L1_DIR = SSD / "opr_wm_20261202/long_runs/l1_dpbench_staged_20k"
 OUT_DIR = SSD / "opr_wm_20261202/results/exp_m34_seed0"
 
 
+def _compute_z3_phase_lag_tracked(
+    th_pr_b0: np.ndarray,
+    th_tr_b0: np.ndarray,
+    bands_b0: np.ndarray,
+    ie_signed_b0: np.ndarray,
+    ie_abs_b0: np.ndarray,
+    H_max: int,
+    max_lag: int = 40,
+) -> dict[str, Any]:
+    """Cycle-unwrapped Z3 phase lag up to +-40 frames: tracks local best lag across 8 progressive windows
+    ([0..80], [40..120], ..., [240..320], <= +-9 frames increment per 40-frame advance < half period ~10.5f)
+    so trajectories drifting beyond +-20 frames up to +-40 are captured without 1-period (~21f) aliasing on 0-lag trajectories.
+    """
+    anchors = [0, 40, 80, 120, 160, 200, 240]
+    lags_b0 = []
+    for i in range(len(th_tr_b0)):
+        if not np.isfinite(th_pr_b0[i]).all():
+            lags_b0.append(0)
+            continue
+        cur_lag = 0
+        for w_start in anchors:
+            lo = max(-int(max_lag), cur_lag - 9)
+            hi = min(int(max_lag), cur_lag + 9)
+            best_l, best_m = cur_lag, float("inf")
+            base_idx = np.arange(w_start, w_start + 80)
+            tr_seg = th_tr_b0[i, base_idx]
+            for lag in range(lo, hi + 1):
+                s_pr = np.clip(base_idx + lag, 0, H_max - 1)
+                dl = th_pr_b0[i, s_pr] - tr_seg
+                ml = float(np.mean(np.abs(np.arctan2(np.sin(dl), np.cos(dl)))))
+                if ml < best_m:
+                    best_m, best_l = ml, lag
+            cur_lag = best_l
+        lags_b0.append(cur_lag)
+    lags_arr = np.asarray(lags_b0, dtype=np.float64)
+    period_rel_err = lags_arr / 280.0
+    rho_signed, p_signed = spearmanr(period_rel_err, ie_signed_b0)
+    rho_abs, p_abs = spearmanr(np.abs(period_rel_err), ie_abs_b0)
+    by_band_lag = {}
+    for eb in sorted(set(int(v) for v in bands_b0.tolist())):
+        m_eb = bands_b0 == eb
+        med_lag = float(np.median(lags_arr[m_eb]))
+        med_per = float(np.median(period_rel_err[m_eb]))
+        by_band_lag[f"band_{eb}"] = {
+            "count": int(m_eb.sum()),
+            "lag_frames_median": med_lag,
+            "period_rel_err_median": med_per,
+            "period_rel_err_mean": float(np.mean(period_rel_err[m_eb])),
+            "n_traj_abs_lag_ge_8": int((np.abs(lags_arr[m_eb]) >= 8).sum()),
+            "n_traj_lag_ge_8": int((lags_arr[m_eb] >= 8).sum()),
+            "n_traj_lag_le_neg8": int((lags_arr[m_eb] <= -8).sum()),
+            "sign": ("+" if med_per > 0 else ("-" if med_per < 0 else "0")),
+        }
+    return {
+        "center_frame": 280,
+        "lag_search_range": [-int(max_lag), int(max_lag)],
+        "all_lag_frames_median": float(np.median(lags_arr)),
+        "all_period_rel_err_median": float(np.median(period_rel_err)),
+        "n_traj_abs_lag_ge_8": int((np.abs(lags_arr) >= 8).sum()),
+        "n_traj_lag_ge_8": int((lags_arr >= 8).sum()),
+        "n_traj_lag_le_neg8": int((lags_arr <= -8).sum()),
+        "by_energy_band": by_band_lag,
+        "spearman_period_err_vs_signed_init_E_err": {
+            "rho": float(rho_signed) if np.isfinite(rho_signed) else 0.0,
+            "p_value": float(p_signed) if np.isfinite(p_signed) else 1.0,
+        },
+        "spearman_abs_period_err_vs_abs_init_E_err": {
+            "rho": float(rho_abs) if np.isfinite(rho_abs) else 0.0,
+            "p_value": float(p_abs) if np.isfinite(p_abs) else 1.0,
+        },
+        "per_traj_lag_frames": [int(x) for x in lags_b0],
+    }
+
+
+def _compute_z3_phase_lag(
+    th_pr_b0: np.ndarray,
+    th_tr_b0: np.ndarray,
+    bands_b0: np.ndarray,
+    ie_signed_b0: np.ndarray,
+    ie_abs_b0: np.ndarray,
+    H_max: int,
+    max_lag: int,
+) -> dict[str, Any]:
+    lags_b0 = []
+    for i in range(len(th_tr_b0)):
+        if not np.isfinite(th_pr_b0[i]).all():
+            lags_b0.append(0)
+            continue
+        best_lag, best_mae = 0, float("inf")
+        for lag in range(-int(max_lag), int(max_lag) + 1):
+            s_pr = np.clip(np.arange(240, 320) + lag, 0, H_max - 1)
+            dl = th_pr_b0[i, s_pr] - th_tr_b0[i, 240:320]
+            ml = float(np.mean(np.abs(np.arctan2(np.sin(dl), np.cos(dl)))))
+            if ml < best_mae:
+                best_mae, best_lag = ml, lag
+        lags_b0.append(best_lag)
+    lags_arr = np.asarray(lags_b0, dtype=np.float64)
+    period_rel_err = lags_arr / 280.0
+    rho_signed, p_signed = spearmanr(period_rel_err, ie_signed_b0)
+    rho_abs, p_abs = spearmanr(np.abs(period_rel_err), ie_abs_b0)
+    by_band_lag = {}
+    for eb in sorted(set(int(v) for v in bands_b0.tolist())):
+        m_eb = bands_b0 == eb
+        med_lag = float(np.median(lags_arr[m_eb]))
+        med_per = float(np.median(period_rel_err[m_eb]))
+        by_band_lag[f"band_{eb}"] = {
+            "count": int(m_eb.sum()),
+            "lag_frames_median": med_lag,
+            "period_rel_err_median": med_per,
+            "period_rel_err_mean": float(np.mean(period_rel_err[m_eb])),
+            "n_traj_abs_lag_ge_8": int((np.abs(lags_arr[m_eb]) >= 8).sum()),
+            "n_traj_lag_ge_8": int((lags_arr[m_eb] >= 8).sum()),
+            "n_traj_lag_le_neg8": int((lags_arr[m_eb] <= -8).sum()),
+            "sign": ("+" if med_per > 0 else ("-" if med_per < 0 else "0")),
+            "init_energy_rel_err_signed_median": float(np.median(ie_signed_b0[m_eb])),
+            "init_energy_rel_err_abs_median": float(np.median(ie_abs_b0[m_eb])),
+        }
+    return {
+        "center_frame": 280,
+        "lag_search_range": [-int(max_lag), int(max_lag)],
+        "all_lag_frames_median": float(np.median(lags_arr)),
+        "all_period_rel_err_median": float(np.median(period_rel_err)),
+        "n_traj_abs_lag_ge_8": int((np.abs(lags_arr) >= 8).sum()),
+        "n_traj_lag_ge_8": int((lags_arr >= 8).sum()),
+        "n_traj_lag_le_neg8": int((lags_arr <= -8).sum()),
+        "by_energy_band": by_band_lag,
+        "spearman_period_err_vs_signed_init_E_err": {
+            "rho": float(rho_signed) if np.isfinite(rho_signed) else 0.0,
+            "p_value": float(p_signed) if np.isfinite(p_signed) else 1.0,
+        },
+        "spearman_abs_period_err_vs_abs_init_E_err": {
+            "rho": float(rho_abs) if np.isfinite(rho_abs) else 0.0,
+            "p_value": float(p_abs) if np.isfinite(p_abs) else 1.0,
+        },
+        "per_traj_lag_frames": [int(x) for x in lags_b0],
+        "per_traj_period_rel_err": [float(x) for x in period_rel_err.tolist()],
+        "per_traj_init_energy_rel_err_signed": [float(x) for x in ie_signed_b0.tolist()],
+        "per_traj_energy_band": [int(x) for x in bands_b0.tolist()],
+    }
+
+
 @torch.no_grad()
 def evaluate_m34_arm(
     model: OfficialConvOPR32D,
@@ -74,34 +215,56 @@ def evaluate_m34_arm(
     z_thresh: float = 2.0,
     n_substeps: int = 2,
     n_fp_iters: int = 6,
-    transverse_mode: str = "conserve_e",   # {"legacy_diss", "conserve_e", "hybrid_diss", "off"}
+    transverse_mode: str = "jacobian_proj",  # {"legacy_diss", "conserve_e", "hybrid_diss", "jacobian_proj", "off"}
     tau_v_rel: float = 0.05,
-    deriv_order: int = 4,
     beta_perp_override: float | None = None,
+    transverse_position_proj: bool = False,
+    kappa_override: float | None = None,
+    position_projector_override=None,
+    velocity_tangent_override=None,
+    deriv_order: int = 4,
 ) -> dict[str, Any]:
     assert start_mode in ("old_initial_qp", "centered_f18", "centered_f18_kfit")
     assert damping_mode_eval in ("none", "ols2", "ols3", "ols3_se", "ols3_se1.0", "ols3_trunc_norm")
-    assert transverse_mode in ("legacy_diss", "conserve_e", "hybrid_diss", "off")
+    assert transverse_mode in ("legacy_diss", "conserve_e", "hybrid_diss", "jacobian_proj", "off")
 
     model.eval()
     opr64 = copy.deepcopy(model.opr).double().eval()
     opr64.n_fp_iters = int(n_fp_iters)
+    opr64.transverse_position_proj = bool(transverse_position_proj)
+    opr64.position_projector_override = position_projector_override
+    opr64.velocity_tangent_override = velocity_tangent_override
+    opr64.transverse_jacobian_proj = False
     if transverse_mode == "off":
+        opr64.transverse_enabled = False
         opr64.beta_perp = 0.0
         opr64.kappa = 0.0
         opr64.transverse_conserve_energy = False
+        opr64.transverse_position_proj = False
         opr64.tau_v_rel = 0.0
     elif transverse_mode == "legacy_diss":
+        opr64.transverse_enabled = True
         opr64.transverse_conserve_energy = False
         opr64.tau_v_rel = 0.0
     elif transverse_mode == "hybrid_diss":
+        opr64.transverse_enabled = True
         opr64.transverse_conserve_energy = False
         opr64.tau_v_rel = float(tau_v_rel)
     elif transverse_mode == "conserve_e":
+        opr64.transverse_enabled = True
         opr64.transverse_conserve_energy = True
         opr64.tau_v_rel = 0.0
-    if beta_perp_override is not None and transverse_mode != "off":
+        if opr64.beta_perp <= 0.0:
+            opr64.beta_perp = 0.18
+    elif transverse_mode == "jacobian_proj":
+        opr64.transverse_enabled = True
+        opr64.transverse_jacobian_proj = True
+        opr64.transverse_conserve_energy = False
+        opr64.tau_v_rel = 0.0
+    if beta_perp_override is not None and transverse_mode not in ("off", "jacobian_proj"):
         opr64.beta_perp = float(beta_perp_override)
+    if kappa_override is not None:
+        opr64.kappa = float(kappa_override)
 
     s_coord = float(model.coord_scale)
     dt_sub = 1.0 / float(n_substeps)
@@ -171,12 +334,10 @@ def evaluate_m34_arm(
         q0_out = (qc * s_coord).float()
         p0_out = (vc * s_coord).float()
 
-        # 3. Roll out H_max = 320 frames
+        # 3. Roll out H_max = 320 frames (ZERO silent non-finite rescue; count & record in JSON)
         diss_perp_total = torch.zeros(N, dtype=torch.float64, device=device)
         gate_step_trig_count = torch.zeros(N, dtype=torch.int64, device=device)
-        substep_rescue_count = torch.zeros(N, dtype=torch.int64, device=device)
-        hard_freeze_count = torch.zeros(N, dtype=torch.int64, device=device)
-        qs_list, ps_list = [], []
+        qs_list, ps_list, r_norm_list = [], [], []
 
         for _ in range(H_max):
             qn, vn = qc, vc
@@ -187,41 +348,42 @@ def evaluate_m34_arm(
                 step_diss_perp = step_diss_perp + diag["diss_perp"]
                 step_gate_max = torch.maximum(step_gate_max, diag["gate_perp"])
 
-            bad = (~torch.isfinite(qn).all(-1)) | (~torch.isfinite(vn).all(-1)) | (qn.norm(dim=-1) > 1e5)
-            if bad.any():
-                substep_rescue_count += bad.long()
-                qs_sub, vs_sub = qc[bad], vc[bad]
-                gf_sub = gam_port[bad]
-                sub_diss = torch.zeros(int(bad.sum().item()), dtype=torch.float64, device=device)
-                sub_gate = torch.zeros(int(bad.sum().item()), dtype=torch.float64, device=device)
-                for _ in range(4 * n_substeps):
-                    qs_sub, vs_sub, d_sub = opr64.step_qv(qs_sub, vs_sub, dt=0.25 * dt_sub, context=gf_sub, calibrated=False)
-                    sub_diss = sub_diss + d_sub["diss_perp"]
-                    sub_gate = torch.maximum(sub_gate, d_sub["gate_perp"])
-                still_bad = (~torch.isfinite(qs_sub).all(-1)) | (~torch.isfinite(vs_sub).all(-1)) | (qs_sub.norm(dim=-1) > 1e12)
-                if still_bad.any():
-                    bad_idx = torch.nonzero(bad, as_tuple=False).squeeze(-1)
-                    hard_freeze_count[bad_idx[still_bad]] += 1
-                    qs_sub = torch.where(still_bad.unsqueeze(-1), qc[bad], qs_sub)
-                    vs_sub = torch.where(still_bad.unsqueeze(-1), torch.zeros_like(vc[bad]), vs_sub)
-                qn = qn.clone(); vn = vn.clone()
-                qn[bad] = qs_sub; vn[bad] = vs_sub
-                step_diss_perp = step_diss_perp.clone()
-                step_gate_max = step_gate_max.clone()
-                step_diss_perp[bad] = torch.nan_to_num(sub_diss, nan=0.0, posinf=0.0, neginf=0.0)
-                step_gate_max[bad] = torch.nan_to_num(sub_gate, nan=0.0, posinf=1.0, neginf=0.0)
-
             diss_perp_total += step_diss_perp
             gate_step_trig_count += (step_gate_max > 0.0).long()
             qc, vc = qn, vn
+            if opr64.projector is not None:
+                r_norm_list.append(opr64.projector.residual(qc).norm(dim=-1).float())
             qs_list.append((qc * s_coord).float())
             ps_list.append((vc * s_coord).float())
 
         qs = torch.stack(qs_list, dim=1)
         ps = torch.stack(ps_list, dim=1)
+        nonfinite_mask = (~torch.isfinite(qs).all(dim=-1)) | (~torch.isfinite(ps).all(dim=-1))
+        nonfinite_step_events = int(nonfinite_mask.sum().item())
+        nonfinite_trajectory_count = int(nonfinite_mask.any(dim=-1).sum().item())
+        norm_gt_1e5_mask = (qs.double().norm(dim=-1) / s_coord) > 1e5
+
+        rollout_r_norm_med = None
+        rollout_r_raw_med = None
+        b0_rollout_r_norm_med = None
+        b0_rollout_r_raw_med = None
+        if r_norm_list:
+            r_mat = torch.stack(r_norm_list, dim=1).cpu().numpy()  # (N, H_max) in normalized q units
+            rf = r_mat[np.isfinite(r_mat)]
+            if len(rf) > 0:
+                rollout_r_norm_med = float(np.median(rf))
+                rollout_r_raw_med = float(np.median(rf) * s_coord)
+            b0_m_tmp = samp.damping == 0.0
+            if b0_m_tmp.any():
+                rf_b0 = r_mat[b0_m_tmp]
+                rf_b0 = rf_b0[np.isfinite(rf_b0)]
+                if len(rf_b0) > 0:
+                    b0_rollout_r_norm_med = float(np.median(rf_b0))
+                    b0_rollout_r_raw_med = float(np.median(rf_b0) * s_coord)
+
         init_feat = torch.cat([q0_out, p0_out], dim=-1).unsqueeze(1)
         roll_feat = torch.cat([qs, ps], dim=-1)
-        feats_np = np.nan_to_num(torch.cat([init_feat, roll_feat], dim=1).cpu().numpy(), nan=0.0, posinf=1e6, neginf=-1e6)
+        feats_np = torch.cat([init_feat, roll_feat], dim=1).cpu().numpy()
         pred_phys, nn_dist = readout.predict(feats_np)
 
         d_arr = samp.damping
@@ -241,8 +403,8 @@ def evaluate_m34_arm(
         gam_port_sec = (gam_port / DT_SEC).squeeze(-1).cpu().numpy()
         gate_step_np = gate_step_trig_count.cpu().numpy()
         diss_np = diss_perp_total.cpu().numpy()
-        sub_resc_np = substep_rescue_count.cpu().numpy()
-        freeze_np = hard_freeze_count.cpu().numpy()
+        fallback_2p_frac = float(info["fallback_2p"].float().mean().item())
+        nn_end_finite = nn_dist[np.isfinite(nn_dist[:, -1]), -1]
 
         port_by_band_b0 = {}
         if b0_mask.any():
@@ -258,6 +420,9 @@ def evaluate_m34_arm(
             "start_mode": start_mode,
             "damping_mode_eval": damping_mode_eval,
             "transverse_mode": transverse_mode,
+            "transverse_position_proj": bool(opr64.transverse_position_proj),
+            "metric_enabled": bool(opr64.metric is not None),
+            "kappa": float(opr64.kappa),
             "n_substeps": int(n_substeps),
             "n_fp_iters": int(n_fp_iters),
             "b0_init_energy_rel_err_median": float(np.median(init_energy_rel_err[b0_mask])) if b0_mask.any() else None,
@@ -267,69 +432,46 @@ def evaluate_m34_arm(
             "b1_gamma_port_median": float(np.median(gam_port_sec[b1_mask])) if b1_mask.any() else None,
             "gamma_port_vs_true_b_rmse": float(np.sqrt(np.mean((gam_port_sec - d_arr) ** 2))),
             "lam_median": float(np.median(lam_t.squeeze(-1).cpu().numpy())),
-            "mean_cum_diss_perp": float(diss_np.mean()),
-            "max_cum_diss_perp": float(diss_np.max()),
+            "fallback_2p_frac": fallback_2p_frac,
+            "mean_cum_diss_perp": float(diss_np.mean()) if np.isfinite(diss_np).all() else None,
+            "max_cum_diss_perp": float(diss_np.max()) if np.isfinite(diss_np).all() else None,
             "port_by_band_b0": port_by_band_b0,
-            "nonfinite_substep_rescue_events": int(sub_resc_np.sum()),
-            "nonfinite_hard_freeze_events": int(freeze_np.sum()),
-            "knn_nn_dist_end_median": float(np.nanmedian(nn_dist[:, -1])),
+            "rollout_r_norm_normalized_median": rollout_r_norm_med,
+            "rollout_r_norm_raw_z_median": rollout_r_raw_med,
+            "b0_rollout_r_norm_normalized_median": b0_rollout_r_norm_med,
+            "b0_rollout_r_norm_raw_z_median": b0_rollout_r_raw_med,
+            "nonfinite_step_events": nonfinite_step_events,
+            "nonfinite_trajectory_count": nonfinite_trajectory_count,
+            "norm_gt_1e5_step_events": int(norm_gt_1e5_mask.sum().item()),
+            "norm_gt_1e5_trajectory_count": int(norm_gt_1e5_mask.any(dim=-1).sum().item()),
+            "knn_nn_dist_end_median": float(np.median(nn_end_finite)) if len(nn_end_finite) > 0 else None,
         }
         if b0_mask.any():
-            ps_b0 = compute_phase_amp_split(pred_phys[b0_mask], truth[b0_mask], H_max)
-            # Z3: Per-trajectory alignment lag (frames) -> relative period error & correlation with init energy error
+            b0_nonfinite = int((~np.isfinite(pred_phys[b0_mask, 1 : H_max + 1])).any(axis=(1, 2)).sum())
+            if b0_nonfinite == 0:
+                ps_b0 = compute_phase_amp_split(pred_phys[b0_mask], truth[b0_mask], H_max)
+            else:
+                ps_b0 = {
+                    "late_40step_phys_energy_ratio_median": None,
+                    "late_80step_raw_angle_mae": None,
+                    "late_80step_phase_aligned_angle_mae": None,
+                    "phase_drift_share": None,
+                    "b0_nonfinite_trajectory_count": b0_nonfinite,
+                }
             th_pr_b0 = pred_phys[b0_mask, 1 : H_max + 1, 0]
             th_tr_b0 = truth[b0_mask, 1 : H_max + 1, 0]
             bands_b0 = b_arr[b0_mask]
             ie_signed_b0 = init_energy_rel_err_signed[b0_mask]
             ie_abs_b0 = init_energy_rel_err[b0_mask]
-            lags_b0 = []
-            for i in range(len(th_tr_b0)):
-                best_lag, best_mae = 0, float("inf")
-                for lag in range(-20, 21):
-                    s_pr = np.clip(np.arange(240, 320) + lag, 0, H_max - 1)
-                    dl = th_pr_b0[i, s_pr] - th_tr_b0[i, 240:320]
-                    ml = float(np.mean(np.abs(np.arctan2(np.sin(dl), np.cos(dl)))))
-                    if ml < best_mae:
-                        best_mae, best_lag = ml, lag
-                lags_b0.append(best_lag)
-            lags_arr = np.asarray(lags_b0, dtype=np.float64)
-            # Center of [240..320] is t_c = 280 frames (28.0s); lag > 0 => predicted period longer than true period
-            period_rel_err = lags_arr / 280.0
-            rho_signed, p_signed = spearmanr(period_rel_err, ie_signed_b0)
-            rho_abs, p_abs = spearmanr(np.abs(period_rel_err), ie_abs_b0)
-            by_band_lag = {}
-            for eb in sorted(set(int(v) for v in bands_b0.tolist())):
-                m_eb = bands_b0 == eb
-                med_lag = float(np.median(lags_arr[m_eb]))
-                med_per = float(np.median(period_rel_err[m_eb]))
-                by_band_lag[f"band_{eb}"] = {
-                    "count": int(m_eb.sum()),
-                    "lag_frames_median": med_lag,
-                    "period_rel_err_median": med_per,
-                    "period_rel_err_mean": float(np.mean(period_rel_err[m_eb])),
-                    "sign": ("+" if med_per > 0 else ("-" if med_per < 0 else "0")),
-                    "init_energy_rel_err_signed_median": float(np.median(ie_signed_b0[m_eb])),
-                    "init_energy_rel_err_abs_median": float(np.median(ie_abs_b0[m_eb])),
-                }
-            ps_b0["z3_phase_lag_analysis"] = {
-                "center_frame": 280,
-                "lag_search_range": [-20, 20],
-                "all_lag_frames_median": float(np.median(lags_arr)),
-                "all_period_rel_err_median": float(np.median(period_rel_err)),
-                "by_energy_band": by_band_lag,
-                "spearman_period_err_vs_signed_init_E_err": {
-                    "rho": float(rho_signed) if np.isfinite(rho_signed) else 0.0,
-                    "p_value": float(p_signed) if np.isfinite(p_signed) else 1.0,
-                },
-                "spearman_abs_period_err_vs_abs_init_E_err": {
-                    "rho": float(rho_abs) if np.isfinite(rho_abs) else 0.0,
-                    "p_value": float(p_abs) if np.isfinite(p_abs) else 1.0,
-                },
-                "per_traj_lag_frames": [int(x) for x in lags_b0],
-                "per_traj_period_rel_err": [float(x) for x in period_rel_err.tolist()],
-                "per_traj_init_energy_rel_err_signed": [float(x) for x in ie_signed_b0.tolist()],
-                "per_traj_energy_band": [int(x) for x in bands_b0.tolist()],
-            }
+            ps_b0["z3_phase_lag_analysis"] = _compute_z3_phase_lag(
+                th_pr_b0, th_tr_b0, bands_b0, ie_signed_b0, ie_abs_b0, H_max, max_lag=20
+            )
+            ps_b0["z3_phase_lag_analysis_pm40"] = _compute_z3_phase_lag(
+                th_pr_b0, th_tr_b0, bands_b0, ie_signed_b0, ie_abs_b0, H_max, max_lag=40
+            )
+            ps_b0["z3_phase_lag_tracked_pm40"] = _compute_z3_phase_lag_tracked(
+                th_pr_b0, th_tr_b0, bands_b0, ie_signed_b0, ie_abs_b0, H_max, max_lag=40
+            )
             res["phase_amp_split_b0"] = ps_b0
         out[cname] = res
     return out
@@ -367,8 +509,8 @@ def main():
     mod.opr.projector = DenoisingManifoldProjector(latent_dim=32, hidden_dim=224, bottleneck_dim=16)
     mod.load_state_dict(ck["model"], strict=True)
     mod.opr.kappa = 0.05
-    mod.opr.beta_perp = 0.18
     mod.opr.n_fp_iters = 6
+    mod.opr.transverse_jacobian_proj = True
     mod.to(device).eval()
 
     z_und = encode_split_pixels(mod, und_tr.pixels, device)
@@ -376,7 +518,7 @@ def main():
         dz = recalibrate_existing_projector_layer2(mod, z_und, device)
         print(f"[M34] Recalibrated deadzone: {dz}", flush=True)
     else:
-        print(f"[M34] Using ckpt deadzone: tau_r={mod.opr.projector.tau_r.item():.5f}, tau_v={mod.opr.projector.tau_v.item():.5f}", flush=True)
+        print(f"[M34] Using ckpt deadzone: tau_r={mod.opr.projector.tau_r.item():.5f}", flush=True)
 
     readout = fit_readout_fd4_from_encoded(z_und, und_tr.states) if args.readout_mode == "fd4" else fit_readout_from_sampler(mod, und_tr, device)
     encoded_cohorts = {
@@ -386,46 +528,25 @@ def main():
 
     if args.final_only:
         configs = [
-            ("M34_CentKFit_ConserveE_dt05_Cons",         "centered_f18_kfit", "none",    "conserve_e",  2, 6, None),
-            ("M34_CentF18_ConserveE_dt05_SE",            "centered_f18",      "ols3_se", "conserve_e",  2, 6, None),
-            ("M34_CentKFit_ConserveE_dt05_SE",           "centered_f18_kfit", "ols3_se", "conserve_e",  2, 6, None),
+            ("CentF18_Cons",  "centered_f18",      "none",    "jacobian_proj", 2, 6),
+            ("CentF18_SE20",  "centered_f18",      "ols3_se", "jacobian_proj", 2, 6),
+            ("CentKFit_SE20", "centered_f18_kfit", "ols3_se", "jacobian_proj", 2, 6),
         ]
     else:
         configs = [
-            # Reference baselines (legacy dissipative transverse port)
-            ("Base_OldStart_LegacyPort_dt1_SE",          "old_initial_qp",    "ols3_se", "legacy_diss", 1, 6, None),
-            ("Base_OldStart_LegacyPort_dt05_SE",         "old_initial_qp",    "ols3_se", "legacy_diss", 2, 6, None),
-            # M3 isolated (centered frame-18 start, legacy port)
-            ("M3_CentF18_LegacyPort_dt1_SE",             "centered_f18",      "ols3_se", "legacy_diss", 1, 6, None),
-            ("M3_CentF18_KFit_LegacyPort_dt1_SE",        "centered_f18_kfit", "ols3_se", "legacy_diss", 1, 6, None),
-            # Z1 missing attribution arms (2026-12-09)
-            ("M3_CentF18_LegacyPort_dt05_SE",            "centered_f18",      "ols3_se", "legacy_diss", 2, 6, None),
-            ("M3_CentF18_PortOff_dt05_Cons",             "centered_f18",      "none",    "off",         2, 6, None),
-            ("M34_CentF18_ConserveE_dt05_halfbeta_SE",   "centered_f18",      "ols3_se", "conserve_e",  2, 6, 0.09),
-            # M4 isolated (energy-conserving transverse port, old start) + PortOff & HybridGate
-            ("M4_OldStart_PortOff_dt05_Cons",            "old_initial_qp",    "none",    "off",         2, 6, None),
-            ("M4_OldStart_PortOff_dt05_SE",              "old_initial_qp",    "ols3_se", "off",         2, 6, None),
-            ("M4_OldStart_HybridGate_dt05_SE",           "old_initial_qp",    "ols3_se", "hybrid_diss", 2, 6, None),
-            ("M4_OldStart_ConserveE_dt1_SE",             "old_initial_qp",    "ols3_se", "conserve_e",  1, 6, None),
-            ("M4_OldStart_ConserveE_dt05_Cons",          "old_initial_qp",    "none",    "conserve_e",  2, 6, None),
-            ("M4_OldStart_ConserveE_dt05_SE",            "old_initial_qp",    "ols3_se", "conserve_e",  2, 6, None),
-            # M3 + M4 combined
-            ("M34_CentF18_ConserveE_dt05_Cons",          "centered_f18",      "none",    "conserve_e",  2, 6, None),
-            ("M34_CentF18_ConserveE_dt05_OLS2",          "centered_f18",      "ols2",    "conserve_e",  2, 6, None),
-            ("M34_CentF18_ConserveE_dt05_OLS3",          "centered_f18",      "ols3",    "conserve_e",  2, 6, None),
-            ("M34_CentF18_ConserveE_dt05_SE",            "centered_f18",      "ols3_se", "conserve_e",  2, 6, None),
-            ("M34_CentF18_ConserveE_dt1_SE",             "centered_f18",      "ols3_se", "conserve_e",  1, 6, None),
-            ("M34_CentKFit_ConserveE_dt05_SE",           "centered_f18_kfit", "ols3_se", "conserve_e",  2, 6, None),
+            ("CentF18_PortOff_Cons", "centered_f18",      "none",    "off",           2, 6),
+            ("CentF18_Cons",         "centered_f18",      "none",    "jacobian_proj", 2, 6),
+            ("CentF18_SE20",         "centered_f18",      "ols3_se", "jacobian_proj", 2, 6),
+            ("CentKFit_SE20",        "centered_f18_kfit", "ols3_se", "jacobian_proj", 2, 6),
         ]
 
     arms: dict[str, Any] = {}
     print(f"\n================ [M34 VAL-LONG SUMMARY ({args.tag}, readout={args.readout_mode})] ================", flush=True)
-    for name, sm, dm, tm, nsub, nfp, bp_ov in configs:
+    for name, sm, dm, tm, nsub, nfp in configs:
         res = evaluate_m34_arm(
             mod, readout, omega_scale, cohorts, encoded_cohorts, device,
             start_mode=sm, damping_mode_eval=dm, z_thresh=args.z_thresh,
             n_substeps=nsub, n_fp_iters=nfp, transverse_mode=tm,
-            beta_perp_override=bp_ov,
         )
         arms[name] = res
         vl = res["val_long_384"]
@@ -435,11 +556,10 @@ def main():
         ps = vl["phase_amp_split_b0"]
         dg = vl["diagnostics"]
         print(
-            f"  {name:34s} | Val320={v320['angle_mae_rad']:.4f}({v320['stopped_trajectory_count']:2d}) "
-            f"| b0: H160={v160_b0['angle_mae_rad']:.4f} H320={v320_b0['angle_mae_rad']:.4f}({v320_b0['stopped_trajectory_count']:2d}) "
-            f"lateRaw={ps['late_80step_raw_angle_mae']:.4f} E_rat={ps['late_40step_phys_energy_ratio_median']:.3f} "
-            f"| initE={dg['b0_init_energy_rel_err_median']:.4f} diss={dg['mean_cum_diss_perp']:.4f} "
-            f"resc={dg['nonfinite_substep_rescue_events']}/{dg['nonfinite_hard_freeze_events']}",
+            f"  {name:24s} | Val320={v320['angle_mae_rad']}({v320['stopped_trajectory_count']}) "
+            f"| b0: H160={v160_b0['angle_mae_rad']} H320={v320_b0['angle_mae_rad']}({v320_b0['stopped_trajectory_count']}) "
+            f"lateRaw={ps['late_80step_raw_angle_mae']} E_rat={ps['late_40step_phys_energy_ratio_median']} "
+            f"| initE={dg['b0_init_energy_rel_err_median']:.4f} nonfinite={dg['nonfinite_trajectory_count']}/{dg['nonfinite_step_events']}",
             flush=True,
         )
 

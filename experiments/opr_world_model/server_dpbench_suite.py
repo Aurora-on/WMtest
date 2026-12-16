@@ -237,6 +237,32 @@ class KNNReadout:
 
 
 def physical_and_motion_metrics(pred: np.ndarray, truth: np.ndarray, omega_scale: float, dt: float = 0.1) -> dict:
+    nonfinite_step_mask = ~np.isfinite(pred).all(axis=-1)
+    nonfinite_traj_mask = nonfinite_step_mask.any(axis=1)
+    n_nonfinite_traj = int(nonfinite_traj_mask.sum())
+    n_nonfinite_steps = int(nonfinite_step_mask.sum())
+    if n_nonfinite_traj > 0:
+        finite_mask = ~nonfinite_traj_mask
+        finite_mae = None
+        if finite_mask.any():
+            ang_f = np.arctan2(
+                np.sin(pred[finite_mask, :, 0] - truth[finite_mask, :, 0]),
+                np.cos(pred[finite_mask, :, 0] - truth[finite_mask, :, 0]),
+            )
+            finite_mae = float(np.mean(np.abs(ang_f)))
+        return {
+            "angle_mae_rad": None,
+            "angle_rmse_rad": None,
+            "omega_rmse_rad_s": None,
+            "omega_nrmse": None,
+            "velocity_rms_ratio": None,
+            "stopped_trajectory_count": None,
+            "dynamic_trajectory_count": int(len(pred)),
+            "nonfinite_trajectory_count": n_nonfinite_traj,
+            "nonfinite_step_events": n_nonfinite_steps,
+            "finite_subset_angle_mae_rad": finite_mae,
+        }
+
     angle = np.arctan2(np.sin(pred[..., 0] - truth[..., 0]), np.cos(pred[..., 0] - truth[..., 0]))
     omega_rmse = float(np.sqrt(np.mean((pred[..., 1] - truth[..., 1]) ** 2)))
     pw, tw = pred[..., 1], truth[..., 1]
@@ -257,6 +283,8 @@ def physical_and_motion_metrics(pred: np.ndarray, truth: np.ndarray, omega_scale
         "velocity_rms_ratio": float(np.sqrt(pt / tt)) if tt > 0 else 0.0,
         "stopped_trajectory_count": int(round(stop_frac * n_dyn)),
         "dynamic_trajectory_count": n_dyn,
+        "nonfinite_trajectory_count": 0,
+        "nonfinite_step_events": 0,
     }
 
 

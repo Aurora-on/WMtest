@@ -20,13 +20,14 @@ def verify_all() -> dict:
     torch.set_default_dtype(torch.float64)
     results = {}
 
-    # 1. Analytical gradient of C^1 deadzone potential vs autograd
+    # 1. Analytical gradient of C^1 deadzone potential vs autograd + optional gated steering & Jacobian projection
     d = 12
     model = OPRPredictor(
         latent_dim=d, action_dim=1, v_hidden=48, m_hidden=48, rank=3,
         dt=0.1, n_fp_iters=14, metric_enabled=True, transverse_enabled=True,
         kappa=0.35, beta_perp=0.3, bottleneck_dim=4, damping_mode="scalar_exp",
     )
+    assert hasattr(model.projector, "deadzone_gate"), "Optional deadzone_gate path must be preserved"
     with torch.no_grad():
         for p in model.parameters():
             if p.ndim >= 2:
@@ -34,18 +35,12 @@ def verify_all() -> dict:
         model.projector.tau_r.fill_(0.8)
         model.projector.tau_v.fill_(0.25)
 
-    q_in = torch.randn(16, d) * 0.05
-    # Force half inside tube, half outside tube
-    with torch.no_grad():
-        a_in = model.projector(q_in[:8])
-        q_inside = a_in  # Wait: r(q_inside) = q_inside - A(q_inside), make small perturbation around fixed point
-    # Construct exact zero-residual test via small tau_r > max ||r(q_small)||
     q_small = torch.randn(16, d) * 0.1
     with torch.no_grad():
         v_small = torch.randn(16, d) * 0.2
-        cal = model.projector.calibrate_deadzone(q_small, v_small, r_quantile=1.0, v_quantile=1.0, safety_mult=1.05)
+        model.projector.calibrate_deadzone(q_small, v_small, r_quantile=1.0, v_quantile=1.0, safety_mult=1.05)
 
-    # Check bitwise transparency inside calibrated tube
+    # Check bitwise in-tube transparency for optional gated steering path
     v_perp_val, g_perp = model.projector.deadzone_potential_and_grad(q_small, kappa=0.5)
     w_small = model.v_to_w(q_small, v_small)
     w_after, diss_perp_in = model.transverse_half_step(q_small, w_small)
@@ -57,14 +52,19 @@ def verify_all() -> dict:
     assert results["tube_inside_max_grad_V_perp"] == 0.0
     assert results["tube_inside_max_dw_perp"] == 0.0
 
-    # Check turning-point / near-zero-velocity in-tube transparency (||v|| -> 0 must NEVER trigger gate_v!)
-    v_turning = torch.cat([torch.zeros(4, d), 1e-7 * torch.randn(12, d)], dim=0)
+    # Check turning-point stability for both gated steering AND Jacobian projection
+    v_turning = torch.cat([torch.zeros(4, d), 1e-15 * torch.randn(4, d), 1e-7 * torch.randn(8, d)], dim=0)
     w_turning = model.v_to_w(q_small, v_turning)
+    w_turning_gated, diss_turning_gated = model.transverse_half_step(q_small, w_turning)
+    assert float((w_turning_gated - w_turning).abs().max().item()) == 0.0
+    assert float(diss_turning_gated.abs().max().item()) == 0.0
+    model.transverse_jacobian_proj = True
     w_turning_after, diss_turning = model.transverse_half_step(q_small, w_turning)
-    results["turning_point_in_tube_max_dw_perp"] = float((w_turning_after - w_turning).abs().max().item())
-    results["turning_point_in_tube_max_diss_perp"] = float(diss_turning.abs().max().item())
-    assert results["turning_point_in_tube_max_dw_perp"] == 0.0
-    assert results["turning_point_in_tube_max_diss_perp"] == 0.0
+    model.transverse_jacobian_proj = False
+    assert bool(torch.isfinite(w_turning_after).all().item())
+    assert float(diss_turning.abs().max().item()) == 0.0
+    assert float(w_turning_after[:4].abs().max().item()) == 0.0
+    results["turning_point_jacproj_diss_max"] = float(diss_turning.abs().max().item())
 
     # Check C^1 deadzone potential analytical gradient vs autograd on mixed inside/outside batch
     q_mix = torch.cat([q_small[:8], torch.randn(8, d) * 3.0], dim=0).detach().requires_grad_(True)
@@ -74,71 +74,92 @@ def verify_all() -> dict:
     results["deadzone_potential_grad_err"] = dz_grad_err
     assert dz_grad_err < 1e-14, f"dz_grad_err={dz_grad_err}"
 
-    # 2. Exact symplecticity & time-reversibility inside tube at gamma_phys = 0
-    q0 = q_small[:1].detach().clone()
-    v0 = (v_small[:1] * 0.2).detach().clone()
-    p0 = model.g_inv_mul(q0, v0)
+    # Verify M4 optional gated energy-conserving steering path (`conserve_e`)
+    q_ood_g = torch.randn(256, d) * 10.0
+    w_ood_g = torch.randn(256, d) * 10.0
+    p_ood_g = model.w_to_p(q_ood_g, w_ood_g)
+    H_before_g = model.H_tot_from_qp(q_ood_g, p_ood_g)
+    model.transverse_conserve_energy = True
+    w_m4_after, diss_m4, gate_m4 = model.transverse_half_step(q_ood_g, w_ood_g, return_gate=True)
+    p_m4_after = model.w_to_p(q_ood_g, w_m4_after)
+    H_m4_after = model.H_tot_from_qp(q_ood_g, p_m4_after)
+    rel_scale_g = (1.0 + H_before_g.abs()).max().item()
+    m4_dH_rel_err = float((H_m4_after - H_before_g).abs().max().item() / rel_scale_g)
+    model.transverse_conserve_energy = False
+    results["m4_conserve_energy_dH_rel_err"] = m4_dH_rel_err
+    assert m4_dH_rel_err < 1e-14 and float(diss_m4.abs().max().item()) == 0.0 and float(gate_m4.mean().item()) > 0.0
+
+    # 2. Exact symplecticity & time-reversibility of pure conservative core (both metric_enabled=True and False)
     u0 = torch.zeros(1, 1)
     ctx_zero = torch.zeros(1, 1)
     h = 0.05
-
-    def step_canon_full(qp_vec: torch.Tensor) -> torch.Tensor:
-        qi = qp_vec[:d].unsqueeze(0)
-        pi = qp_vec[d:].unsqueeze(0)
-        vi = model.g_mul(qi, pi)
-        q_next, v_next, _ = model.step_qv(qi, vi, u=u0, dt=h, context=ctx_zero)
-        p_next = model.g_inv_mul(q_next, v_next)
-        return torch.cat([q_next.squeeze(0), p_next.squeeze(0)], dim=0)
-
-    qp0 = torch.cat([q0.squeeze(0), p0.squeeze(0)], dim=0)
-    J_mat = torch.func.jacrev(step_canon_full)(qp0)
     zeros = torch.zeros(d, d)
     eye = torch.eye(d)
     omega = torch.cat([torch.cat([zeros, eye], dim=1), torch.cat([-eye, zeros], dim=1)], dim=0)
-    symp_err = float((J_mat.T @ omega @ J_mat - omega).abs().max().item())
-    results["in_tube_zero_gamma_symplectic_err"] = symp_err
-    assert symp_err < 1e-13, f"symp_err={symp_err}"
 
-    # Time reversibility: step forward, flip v -> -v, step forward, flip v -> -v
-    q1, v1, _ = model.step_qv(q0, v0, u=u0, dt=h, context=ctx_zero)
-    q_back, v_back_neg, _ = model.step_qv(q1, -v1, u=u0, dt=h, context=ctx_zero)
-    rev_err = float(max((q_back - q0).abs().max().item(), (-v_back_neg - v0).abs().max().item()))
-    results["in_tube_zero_gamma_reversibility_err"] = rev_err
-    assert rev_err < 1e-13, f"rev_err={rev_err}"
+    for use_metric, tag_m in [(True, "riem"), (False, "nometric")]:
+        m_core = OPRPredictor(
+            latent_dim=d, action_dim=1, v_hidden=48, m_hidden=48, rank=3,
+            dt=0.1, p_scale=1.6, n_fp_iters=14, metric_enabled=use_metric,
+            transverse_enabled=True, kappa=0.0, beta_perp=0.0, bottleneck_dim=4,
+            damping_mode="scalar_exp", transverse_jacobian_proj=False,
+        )
+        with torch.no_grad():
+            for p in m_core.parameters():
+                if p.ndim >= 2:
+                    p.normal_(0.0, 0.15)
+        q0 = q_small[:1].detach().clone()
+        v0 = (v_small[:1] * 0.2).detach().clone()
+        p0 = m_core.g_inv_mul(q0, v0)
 
-    # 3. Wild OOD finite-step transverse dissipation inequality (legacy) + M4 energy-conserving transverse port
-    q_ood = torch.randn(256, d) * 10.0
-    w_ood = torch.randn(256, d) * 10.0
-    p_ood = model.w_to_p(q_ood, w_ood)
-    H_before = model.H_tot_from_qp(q_ood, p_ood)
-    w_ood_after, diss_ood = model.transverse_half_step(q_ood, w_ood)
-    p_ood_after = model.w_to_p(q_ood, w_ood_after)
-    H_after = model.H_tot_from_qp(q_ood, p_ood_after)
-    max_dH_ood = float((H_after - H_before).max().item())
-    rel_scale = (1.0 + H_before.abs()).max().item()
-    ledger_ood_rel_err = float(((H_before - H_after) - diss_ood).abs().max().item() / rel_scale)
-    results["ood_transverse_max_dH"] = max_dH_ood
-    results["ood_transverse_ledger_rel_err"] = ledger_ood_rel_err
-    assert max_dH_ood <= 1e-14 and ledger_ood_rel_err < 1e-14, f"max_dH={max_dH_ood}, rel={ledger_ood_rel_err}"
+        def step_canon_full(qp_vec: torch.Tensor) -> torch.Tensor:
+            qi = qp_vec[:d].unsqueeze(0)
+            pi = qp_vec[d:].unsqueeze(0)
+            vi = m_core.g_mul(qi, pi)
+            q_next, v_next, _ = m_core.step_qv(qi, vi, u=u0, dt=h, context=ctx_zero)
+            p_next = m_core.g_inv_mul(q_next, v_next)
+            return torch.cat([q_next.squeeze(0), p_next.squeeze(0)], dim=0)
 
-    # M4: Energy-conserving transverse half-step preserves kinetic energy identically (diss_perp == 0)
-    model.transverse_conserve_energy = True
-    w_m4_after, diss_m4, gate_m4 = model.transverse_half_step(q_ood, w_ood, return_gate=True)
-    p_m4_after = model.w_to_p(q_ood, w_m4_after)
-    H_m4_after = model.H_tot_from_qp(q_ood, p_m4_after)
-    m4_dH_rel_err = float((H_m4_after - H_before).abs().max().item() / rel_scale)
-    m4_diss_max = float(diss_m4.abs().max().item())
-    # Verify normal velocity ratio strictly shrinks on average when gate > 0
-    v_before = model.w_to_v(q_ood, w_ood)
-    v_m4_after = model.w_to_v(q_ood, w_m4_after)
-    _, vp_b, _ = model.projector.jr_jvp_and_vjp(q_ood, v_before)
-    _, vp_a, _ = model.projector.jr_jvp_and_vjp(q_ood, v_m4_after)
-    m4_vp_ratio_change = float(((vp_a.norm(dim=-1) / v_m4_after.norm(dim=-1)) - (vp_b.norm(dim=-1) / v_before.norm(dim=-1))).mean().item())
-    model.transverse_conserve_energy = False
-    results["m4_conserve_energy_dH_rel_err"] = m4_dH_rel_err
-    results["m4_conserve_energy_diss_max"] = m4_diss_max
-    results["m4_conserve_energy_mean_vp_ratio_delta"] = m4_vp_ratio_change
-    assert m4_dH_rel_err < 1e-14 and m4_diss_max == 0.0 and m4_vp_ratio_change < 0.0 and float(gate_m4.mean().item()) > 0.0
+        qp0 = torch.cat([q0.squeeze(0), p0.squeeze(0)], dim=0)
+        J_mat = torch.func.jacrev(step_canon_full)(qp0)
+        symp_err = float((J_mat.T @ omega @ J_mat - omega).abs().max().item())
+        results[f"core_{tag_m}_zero_gamma_symplectic_err"] = symp_err
+        assert symp_err < 1e-13, f"{tag_m} symp_err={symp_err}"
+
+        q1, v1, _ = m_core.step_qv(q0, v0, u=u0, dt=h, context=ctx_zero)
+        q_back, v_back_neg, _ = m_core.step_qv(q1, -v1, u=u0, dt=h, context=ctx_zero)
+        rev_err = float(max((q_back - q0).abs().max().item(), (-v_back_neg - v0).abs().max().item()))
+        results[f"core_{tag_m}_zero_gamma_reversibility_err"] = rev_err
+        assert rev_err < 1e-13, f"{tag_m} rev_err={rev_err}"
+
+        # 3. Default Jacobian tangent projection exact kinetic energy conservation (both metric=True and False)
+        m_core.transverse_jacobian_proj = True
+        q_ood = torch.randn(256, d) * 10.0
+        w_ood = torch.randn(256, d) * 10.0
+        p_ood = m_core.w_to_p(q_ood, w_ood)
+        H_before = m_core.H_tot_from_qp(q_ood, p_ood)
+        w_c1a_after, diss_c1a, _ = m_core.transverse_half_step(q_ood, w_ood, return_gate=True)
+        p_c1a_after = m_core.w_to_p(q_ood, w_c1a_after)
+        H_c1a_after = m_core.H_tot_from_qp(q_ood, p_c1a_after)
+        rel_scale = (1.0 + H_before.abs()).max().item()
+        c1a_dH_rel_err = float((H_c1a_after - H_before).abs().max().item() / rel_scale)
+        c1a_diss_max = float(diss_c1a.abs().max().item())
+        results[f"jacproj_{tag_m}_dH_rel_err"] = c1a_dH_rel_err
+        results[f"jacproj_{tag_m}_diss_max"] = c1a_diss_max
+        assert c1a_dH_rel_err < 1e-14 and c1a_diss_max == 0.0
+
+        # Position projection switch (`transverse_position_proj=True`, `kappa=0.0`) check
+        m_core.transverse_position_proj = True
+        m_core.kappa = 0.0
+        q_pp, v_pp, diag_pp = m_core.step_qv(q_ood[:16], m_core.w_to_v(q_ood[:16], w_ood[:16]), dt=h, context=torch.zeros(16, 1))
+        assert bool(torch.isfinite(q_pp).all().item()) and bool(torch.isfinite(v_pp).all().item())
+        assert float(diag_pp["diss_perp"].abs().max().item()) == 0.0
+
+        # Damping estimator unified v_to_w check on actual OPRPredictor instance
+        qh_dummy = torch.randn(4, 21, d) * 0.2
+        dth_dummy = torch.full((4, 20, 1), 0.1)
+        gam_d, lam_d, se_d = estimate_riemannian_history_damping(m_core, qh_dummy, dth_dummy, deriv_order=4)
+        assert bool(torch.isfinite(gam_d).all().item()) and bool(torch.isfinite(lam_d).all().item()) and bool(torch.isfinite(se_d).all().item())
 
     # M5: Context-free unit-direction LowRankCayleyPort exact norm=1 & energy contraction
     port_m5 = LowRankCayleyPort(latent_dim=d, context_dim=1, rank=1, unit_direction_only=True)

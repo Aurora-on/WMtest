@@ -65,14 +65,17 @@ def run_one_seed(
     cal_steps: int,
     ckpt_every: int,
     und_tr: InMemoryEpisodeSampler,
-    seen_tr: InMemoryEpisodeSampler,
+    seen_tr: InMemoryEpisodeSampler | None,
     cohorts: dict[str, InMemoryEpisodeSampler],
     out_dir: Path,
     device: torch.device,
+    metric_enabled: bool = True,
+    w_jac: float = 0.003,
+    stage1_only: bool = False,
 ) -> dict:
     seed_dir = out_dir / f"seed_{seed}"
     seed_dir.mkdir(parents=True, exist_ok=True)
-    summary_path = seed_dir / "summary.json"
+    summary_path = seed_dir / ("stage1_summary.json" if stage1_only else "summary.json")
     if summary_path.exists():
         print(f"[L1][seed={seed}] already completed ({summary_path}), skipping.", flush=True)
         return json.loads(summary_path.read_text())
@@ -80,7 +83,12 @@ def run_one_seed(
     t0 = time.time()
     seed_all(seed)
     model = OfficialConvOPR32D(
-        latent_dim=32, v_hidden=512, m_hidden=256, rank=8, damping_mode="scalar_exp"
+        latent_dim=32,
+        v_hidden=512,
+        m_hidden=256,
+        rank=8,
+        damping_mode="scalar_exp",
+        metric_enabled=metric_enabled,
     ).to(device)
 
     enc_params = (
@@ -111,7 +119,7 @@ def run_one_seed(
 
     model.train()
     model.opr.kappa = 0.0
-    model.opr.beta_perp = 0.0
+    model.opr.transverse_jacobian_proj = False
     model.opr.n_fp_iters = 2
 
     for step in range(start_step, steps + 1):
@@ -150,24 +158,55 @@ def run_one_seed(
             )
         if step % ckpt_every == 0 or step == steps:
             atomic_save_torch(
-                {"step": step, "model": model.state_dict(), "opt": opt.state_dict(), "rng_state": rng.bit_generator.state},
+                {
+                    "step": step,
+                    "metric_enabled": bool(metric_enabled),
+                    "model": model.state_dict(),
+                    "opt": opt.state_dict(),
+                    "rng_state": rng.bit_generator.state,
+                },
                 ckpt_path,
             )
             atomic_save_json(
-                {"seed": seed, "stage": "stage1", "step": step, "total_steps": steps, "loss": float(loss.item()), "elapsed_sec": round(time.time() - t0, 1)},
+                {
+                    "seed": seed,
+                    "stage": "stage1",
+                    "metric_enabled": bool(metric_enabled),
+                    "step": step,
+                    "total_steps": steps,
+                    "loss": float(loss.item()),
+                    "pos_loss": float(pos_loss.item()),
+                    "mom_loss": float(mom_loss.item()),
+                    "sig_loss": float(reg_loss.item()),
+                    "elapsed_sec": round(time.time() - t0, 1),
+                },
                 seed_dir / "progress.json",
             )
 
-    # Stage 2: Freeze visual frontend, fit Deadzone Transverse Projector, harmonize OPR, calibrate 2-scalar port
+    stage1_wall_sec = round(time.time() - t0, 2)
+    if stage1_only:
+        s1_res = {
+            "seed": seed,
+            "stage": "stage1_only",
+            "metric_enabled": bool(metric_enabled),
+            "steps": steps,
+            "ckpt": str(ckpt_path),
+            "stage1_wall_sec": stage1_wall_sec,
+        }
+        atomic_save_json(s1_res, summary_path)
+        print(f"[L1][seed={seed}] Stage-1 ({steps} steps, metric_enabled={metric_enabled}) completed in {stage1_wall_sec:.1f}s -> {ckpt_path}", flush=True)
+        return s1_res
+
+    # Stage 2: Freeze visual frontend, fit Jacobian-projected Transverse Projector, harmonize OPR, calibrate 2-scalar port
     model.eval()
     for p in enc_params:
         p.requires_grad_(False)
     z_und = encode_split_pixels(model, und_tr.pixels, device)  # (384, 81, 32)
-    dz_cal = fit_deadzone_projector(model, z_und, device=device, seed=seed, steps=dae_steps)
-    print(f"[L1][seed={seed}] calibrated Deadzone Projector: {dz_cal}", flush=True)
+    dz_cal = fit_deadzone_projector(model, z_und, device=device, seed=seed, steps=dae_steps, w_jac=w_jac)
+    print(f"[L1][seed={seed}] calibrated Projector (w_jac={w_jac:g}): {dz_cal}", flush=True)
 
     model.opr.kappa = 0.05
-    model.opr.beta_perp = 0.18
+    model.opr.transverse_jacobian_proj = True
     model.opr.n_fp_iters = 3
     opt_h = torch.optim.AdamW([p for p in model.opr.parameters() if p.requires_grad], lr=8e-5, weight_decay=1e-4)
     sch_h = torch.optim.lr_scheduler.CosineAnnealingLR(opt_h, T_max=max(1, harm_steps), eta_min=1e-5)
@@ -252,21 +291,33 @@ def main():
     p.add_argument("--dae-steps", type=int, default=3500)
     p.add_argument("--harm-steps", type=int, default=1500)
     p.add_argument("--cal-steps", type=int, default=600)
+    p.add_argument("--w-jac", type=float, default=0.003)
+    p.add_argument("--no-metric", action="store_true", help="Disable Riemannian metric G(q) (constant diagonal log_s_diag + separable symplectic step).")
+    p.add_argument("--stage1-only", action="store_true", help="Run Stage 1 (encoder + conservative core) only, without Stage 2 or Test-* evaluation.")
     p.add_argument("--checkpoint-every", type=int, default=1000)
     p.add_argument("--max-eval-frames", type=int, default=341)
     p.add_argument("--out", type=Path, required=True)
     args = p.parse_args()
 
+    metric_enabled = not bool(args.no_metric)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"[L1] Starting on device={device}, seeds={args.seeds}, steps={args.steps}", flush=True)
+    print(
+        f"[L1] Starting on device={device}, seeds={args.seeds}, steps={args.steps}, "
+        f"metric_enabled={metric_enabled}, stage1_only={args.stage1_only}",
+        flush=True,
+    )
     und_tr = InMemoryEpisodeSampler(UNDAMPED_H5, "train", max_frames=81)
-    seen_tr = InMemoryEpisodeSampler(SEEN_H5, "train", max_frames=81)
-    cohorts = {
-        "test_a_128": InMemoryEpisodeSampler(UNDAMPED_H5, "test", max_frames=args.max_eval_frames),
-        "test_single_128": InMemoryEpisodeSampler(SINGLE_H5, "test", max_frames=args.max_eval_frames),
-        "test_multi_768": InMemoryEpisodeSampler(SEEN_H5, "test", max_frames=args.max_eval_frames),
-        "val_long_384": InMemoryEpisodeSampler(VAL_LONG_H5, "val", max_frames=args.max_eval_frames),
-    }
+    if args.stage1_only:
+        seen_tr = None
+        cohorts = {}
+    else:
+        seen_tr = InMemoryEpisodeSampler(SEEN_H5, "train", max_frames=81)
+        cohorts = {
+            "test_a_128": InMemoryEpisodeSampler(UNDAMPED_H5, "test", max_frames=args.max_eval_frames),
+            "test_single_128": InMemoryEpisodeSampler(SINGLE_H5, "test", max_frames=args.max_eval_frames),
+            "test_multi_768": InMemoryEpisodeSampler(SEEN_H5, "test", max_frames=args.max_eval_frames),
+            "val_long_384": InMemoryEpisodeSampler(VAL_LONG_H5, "val", max_frames=args.max_eval_frames),
+        }
 
     per_seed = {}
     for s in args.seeds:
@@ -282,12 +333,22 @@ def main():
             cohorts=cohorts,
             out_dir=args.out,
             device=device,
+            metric_enabled=metric_enabled,
+            w_jac=args.w_jac,
+            stage1_only=args.stage1_only,
         )
 
     atomic_save_json(
         {
             "suite": "L1_dpbench_staged_20k_32d",
+            "metric_enabled": metric_enabled,
+            "stage1_only": bool(args.stage1_only),
             "dataset_sha256": {
+                "undamped": sha256_file(UNDAMPED_H5),
+                "val_long": sha256_file(VAL_LONG_H5),
+            }
+            if args.stage1_only
+            else {
                 "undamped": sha256_file(UNDAMPED_H5),
                 "single": sha256_file(SINGLE_H5),
                 "seen": sha256_file(SEEN_H5),
@@ -297,7 +358,7 @@ def main():
             "steps": args.steps,
             "per_seed": per_seed,
         },
-        args.out / "master_summary.json",
+        args.out / ("stage1_master_summary.json" if args.stage1_only else "master_summary.json"),
     )
     print(f"[L1] Completed all seeds -> {args.out / 'master_summary.json'}", flush=True)
 
